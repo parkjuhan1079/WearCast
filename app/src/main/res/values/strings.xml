@@ -1,3 +1,20 @@
 <resources>
     <string name="app_name">WearCast</string>
+
+    <!-- 하단 메뉴 -->
+    <string name="nav_today">오늘</string>
+    <string name="nav_closet">옷장</string>
+    <string name="nav_laundry">세탁</string>
+    <string name="nav_settings">설정</string>
+
+    <!-- 오늘 탭 안의 두 페이지 -->
+    <string name="page_home">홈</string>
+    <string name="page_outfit">오늘의 코디</string>
+
+    <!-- 각 화면 제목 -->
+    <string name="title_home">홈</string>
+    <string name="title_outfit">오늘의 코디</string>
+    <string name="title_closet">내 옷장</string>
+    <string name="title_laundry">세탁 바구니</string>
+    <string name="title_settings">설정</string>
 </resources>

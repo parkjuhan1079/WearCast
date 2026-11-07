@@ -33,7 +33,7 @@ com.juhan.wearcast
 ## 작업 방식
 - 한 번에 docs/STEPS.md의 **한 단계만** 작업한다.
 - 작업이 끝나면 빌드로 확인한다: `.\gradlew assembleDebug` (domain 로직을 바꿨으면 `.\gradlew testDebugUnitTest`도). 빌드가 실패하면 고치고 다시 빌드한다.
-- 터미널에서 JAVA_HOME이 없다는 오류가 나면 Android Studio 내장 JDK(`C:\Program Files\Android\Android Studio\jbr`)를 사용한다.
+- 빌드용 JDK는 `C:\Program Files\Android\Android Studio1\jbr` 이다. (`Android Studio\jbr`는 비어 있어 쓰지 않는다.) JAVA_HOME이 잘못돼 있으면 명령 앞에서 `$env:JAVA_HOME = 'C:\Program Files\Android\Android Studio1\jbr'`로 지정하고 빌드한다.
 - 작업이 끝나면 **한국어로** 정리한다: 만든·바꾼 파일, 각 클래스가 하는 일, 내가 에뮬레이터에서 확인할 것.
 - 커밋은 내가 확인한 뒤에 하라고 할 때만 한다. 커밋 메시지는 한국어로 `[단계 N] 내용` 형식.
 - 내가 이해하기 어려운 부분(콜백, LiveData, Room 등)은 코드에 짧은 한국어 주석을 단다.
