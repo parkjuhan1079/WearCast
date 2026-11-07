@@ -58,6 +58,7 @@ dependencies {
     implementation(libs.fragment)
     implementation(libs.recyclerview)
     implementation(libs.viewpager2)
+    implementation(libs.swiperefreshlayout) // 아래로 당겨 새로고침
 
     // LiveData / ViewModel
     implementation(libs.lifecycle.livedata)

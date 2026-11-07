@@ -520,7 +520,7 @@ WearCast는 아침에 일어나 앱을 열면 오늘 날씨를 보여주고, 옆
 | **시간**          | java.time (API의 UTC 시간 → Asia/Seoul 변환)                                                                                                                                                 |
 | **테스트**        | 실기기 없이 Android 에뮬레이터로만 테스트. Google Play 시스템 이미지 사용(FusedLocation·Geocoder 동작에 필요), 확장 컨트롤로 가상 위치 지정. 로직은 JUnit, 계절·날씨 상황은 시연 모드로 확인 |
 | **협업·관리**     | Git + GitHub(비공개), API 키는 local.properties → BuildConfig (저장소에 올리지 않음)                                                                                                         |
-| **권한·개인정보** | INTERNET, ACCESS_COARSE_LOCATION(런타임 요청). 위치는 날씨 조회에만 쓰고, 모든 데이터는 기기 안에만 저장한다.                                                                                |
+| **권한·개인정보** | INTERNET, ACCESS_FINE_LOCATION·ACCESS_COARSE_LOCATION(런타임 요청, 사용자가 정밀/대략 선택. 대략만 허용하면 Android가 위치를 10분에 한 번만 갱신). 위치는 날씨 조회에만 쓰고, 모든 데이터는 기기 안에만 저장한다.                                                                                |
 
 # 7. 예외 상황 처리
 

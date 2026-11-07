@@ -2,4 +2,10 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- 미세먼지 등급 색 (한국 예보 등급) -->
+    <color name="air_good">#FF1E88E5</color>
+    <color name="air_normal">#FF43A047</color>
+    <color name="air_bad">#FFFB8C00</color>
+    <color name="air_very_bad">#FFE53935</color>
 </resources>

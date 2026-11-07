@@ -4,8 +4,10 @@
 
     <!-- 날씨 API 호출 -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- 대략적인 위치(동네 수준). 실행 중에 사용자에게 따로 요청한다 -->
+    <!-- 위치. 실행 중에 사용자에게 따로 요청하고, 사용자가 정밀/대략을 고른다.
+         대략적 위치만 허용하면 Android가 위치를 10분에 한 번만 새로 준다. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <application
         android:allowBackup="true"
