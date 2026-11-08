@@ -1,5 +1,6 @@
 package com.juhan.wearcast.ui;
 
+import android.content.Intent;
 import android.os.Bundle;
 
 import androidx.activity.EdgeToEdge;
@@ -10,6 +11,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 
 import com.juhan.wearcast.R;
+import com.juhan.wearcast.data.AppSettings;
 import com.juhan.wearcast.databinding.ActivityMainBinding;
 
 /**
@@ -22,6 +24,14 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // 첫 실행 세팅을 아직 안 마쳤으면 세팅 화면을 열고 이 화면은 닫는다.
+        if (!new AppSettings(this).isOnboardingDone()) {
+            startActivity(new Intent(this, OnboardingActivity.class));
+            finish();
+            return;
+        }
+
         EdgeToEdge.enable(this);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());

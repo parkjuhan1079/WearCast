@@ -8,18 +8,21 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.juhan.wearcast.data.AppSettings;
+import com.juhan.wearcast.data.DailyWeatherRepository;
 import com.juhan.wearcast.data.LoadStatus;
-import com.juhan.wearcast.data.TemperatureLog;
 import com.juhan.wearcast.data.WeatherData;
 import com.juhan.wearcast.data.WeatherRepository;
 import com.juhan.wearcast.data.model.AirPollutionResponse;
 import com.juhan.wearcast.domain.AirQuality;
 import com.juhan.wearcast.domain.DailyTemperature;
 import com.juhan.wearcast.domain.WeatherAnalyzer;
+import com.juhan.wearcast.domain.WeatherComparison;
 import com.juhan.wearcast.domain.WeatherPoint;
 import com.juhan.wearcast.domain.WeatherWarning;
 import com.juhan.wearcast.util.LocationHelper;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -41,14 +44,17 @@ public class HomeViewModel extends AndroidViewModel {
 
     // Geocoder는 오래 걸릴 수 있어서 백그라운드 스레드 하나에서 돌린다.
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    // 날씨 기록(DB) 저장·분석용 백그라운드 스레드. 하나라서 저장이 순서대로 하나씩 실행된다.
+    private final ExecutorService dbExecutor = Executors.newSingleThreadExecutor();
     private double placeLat = Double.NaN;
     private double placeLon = Double.NaN;
 
-    /** 오늘 기온 기록 (하루 최저·최고 계산용) */
-    private final TemperatureLog temperatureLog;
+    /** 하루 날씨 기록 (Room). 하루 최저·최고와 "어제보다" 계산에 쓴다. */
+    private final DailyWeatherRepository dailyWeatherRepository;
+    private final AppSettings settings;
 
     /**
-     * 날씨를 분석한 결과 (하루 최저·최고, 오늘 남은 시간 요약, 경고).
+     * 날씨를 분석한 결과 (하루 최저·최고, 오늘 남은 시간 요약, 경고, 어제 비교).
      * MediatorLiveData: 다른 LiveData(여기서는 날씨 데이터)를 지켜보다가 값이 바뀌면
      * 그 값으로 새 결과를 만들어 내보낸다.
      */
@@ -60,22 +66,28 @@ public class HomeViewModel extends AndroidViewModel {
         /** 지금부터 오늘 자정 전까지 요약. 남은 칸이 없으면 null. */
         public final WeatherAnalyzer.Summary today;
         public final List<WeatherWarning> warnings;
+        /** 오늘 − 어제 평균 체감 (°). 어제 기록이 없거나 차이가 2° 미만이면 null → 숨김 */
+        public final Integer yesterdayDiff;
 
         Analysis(DailyTemperature.Result dayTemp, WeatherAnalyzer.Summary today,
-                 List<WeatherWarning> warnings) {
+                 List<WeatherWarning> warnings, Integer yesterdayDiff) {
             this.dayTemp = dayTemp;
             this.today = today;
             this.warnings = warnings;
+            this.yesterdayDiff = yesterdayDiff;
         }
     }
 
     public HomeViewModel(@NonNull Application application) {
         super(application);
-        temperatureLog = new TemperatureLog(application);
+        dailyWeatherRepository = new DailyWeatherRepository(application);
+        settings = new AppSettings(application);
         // 날씨 데이터가 새로 들어올 때마다 analyze()를 돌려 결과를 바꾼다.
+        // analyze()는 DB를 읽고 쓰므로 백그라운드(dbExecutor)에서 돌리고,
+        // 결과는 postValue로 메인 스레드에 넘긴다 (백그라운드에서는 setValue를 쓸 수 없다).
         analysis.addSource(repository.getWeatherData(), data -> {
             if (data != null) {
-                analysis.setValue(analyze(data));
+                dbExecutor.execute(() -> analysis.postValue(analyze(data)));
             }
         });
     }
@@ -84,19 +96,27 @@ public class HomeViewModel extends AndroidViewModel {
         return analysis;
     }
 
-    /** 기온을 기록하고, 하루 최저·최고와 경고를 계산한다. (계산이 가벼워서 메인 스레드에서 해도 된다) */
+    /**
+     * 오늘 날씨를 DB(DailyWeather)에 저장하고, 하루 최저·최고·경고·어제 비교를 계산한다.
+     * ⚠ 백그라운드 스레드에서 부른다 (DB 작업).
+     */
     private Analysis analyze(WeatherData data) {
-        // 1) 이번에 받은 현재 기온을 오늘 기록에 추가
-        temperatureLog.add(data.current.dt, data.current.main.temp, data.lat, data.lon);
-
-        // 2) 1시간 단위 날씨 → 오늘 남은 시간 요약
         LocalDateTime now = LocalDateTime.now(WeatherAnalyzer.SEOUL);
-        List<WeatherPoint> hourly = data.hourlyPoints();
-        WeatherAnalyzer.Summary today = WeatherAnalyzer.analyzeRestOfToday(hourly, now);
+        LocalDate today = now.toLocalDate();
 
-        // 3) 저장 기록 + 남은 예보 → 하루 최저·최고
-        DailyTemperature.Result dayTemp = DailyTemperature.calculate(
-                temperatureLog.load(now.toLocalDate()), hourly, now.toLocalDate());
+        // 1) 1시간 단위 날씨 → 오늘 남은 시간 요약
+        List<WeatherPoint> hourly = data.hourlyPoints();
+        WeatherAnalyzer.Summary todaySummary = WeatherAnalyzer.analyzeRestOfToday(hourly, now);
+
+        // 2) 오늘 기록에 합쳐 저장 → 하루 최저·최고, 어제 기록
+        DailyWeatherRepository.Recorded recorded = dailyWeatherRepository.recordToday(
+                today, hourly, data.current.main.humidity, data.lat, data.lon);
+        DailyTemperature.Result dayTemp = recorded.dayTemp;
+
+        // 3) 어제보다 N° (기본 활동 시간대의 평균 체감 비교)
+        Integer yesterdayDiff = WeatherComparison.diffFromYesterday(
+                recorded.todayFeels, recorded.yesterdayFeels,
+                settings.getDefaultStart(), settings.getDefaultEnd());
 
         // 4) 경고
         AirQuality.Grade air = null;
@@ -105,9 +125,9 @@ public class HomeViewModel extends AndroidViewModel {
             air = AirQuality.overall(item.components.pm10, item.components.pm25);
         }
         List<WeatherWarning> warnings =
-                WeatherAnalyzer.homeWarnings(today, dayTemp.min, dayTemp.max, air);
+                WeatherAnalyzer.homeWarnings(todaySummary, dayTemp.min, dayTemp.max, air);
 
-        return new Analysis(dayTemp, today, warnings);
+        return new Analysis(dayTemp, todaySummary, warnings, yesterdayDiff);
     }
 
     public LiveData<WeatherData> getWeatherData() {
@@ -152,5 +172,6 @@ public class HomeViewModel extends AndroidViewModel {
     protected void onCleared() {
         // 화면이 완전히 끝나면 스레드도 정리한다.
         executor.shutdown();
+        dbExecutor.shutdown();
     }
 }

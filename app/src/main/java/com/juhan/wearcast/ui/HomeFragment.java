@@ -191,6 +191,23 @@ public class HomeFragment extends Fragment {
         }
         showTodayRange(analysis);
         showWarnings(analysis.warnings);
+        showYesterday(analysis.yesterdayDiff);
+    }
+
+    /** "어제보다 4° 추워요" (파란색) / "어제보다 3° 더워요" (주황색). null이면 숨긴다. */
+    private void showYesterday(Integer diff) {
+        if (diff == null) {
+            binding.yesterdayText.setVisibility(View.GONE);
+            return;
+        }
+        if (diff < 0) {
+            binding.yesterdayText.setText(getString(R.string.home_yesterday_colder, -diff));
+            binding.yesterdayText.setTextColor(ContextCompat.getColor(requireContext(), R.color.colder_text));
+        } else {
+            binding.yesterdayText.setText(getString(R.string.home_yesterday_warmer, diff));
+            binding.yesterdayText.setTextColor(ContextCompat.getColor(requireContext(), R.color.warmer_text));
+        }
+        binding.yesterdayText.setVisibility(View.VISIBLE);
     }
 
     /**

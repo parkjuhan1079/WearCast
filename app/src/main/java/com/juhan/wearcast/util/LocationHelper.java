@@ -91,6 +91,14 @@ public class LocationHelper {
                 result -> findLocation());
     }
 
+    /**
+     * 다른 화면(첫 실행 세팅)에서 이미 권한을 물어봤다고 표시한다.
+     * 세팅에서 거부했는데 홈에 들어가자마자 또 묻지 않게 하기 위해서다.
+     */
+    public static void markPermissionAsked() {
+        askedThisRun = true;
+    }
+
     /** 정밀이든 대략이든 위치 권한이 하나라도 있으면 true. */
     public boolean hasPermission() {
         return isGranted(Manifest.permission.ACCESS_FINE_LOCATION)

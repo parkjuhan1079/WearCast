@@ -28,6 +28,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- 첫 실행 세팅 (세팅을 안 마쳤으면 MainActivity가 이 화면을 연다) -->
+        <activity
+            android:name=".ui.OnboardingActivity"
+            android:exported="false" />
         <!-- 시간별 날씨 (홈의 날씨 카드에서 열림). 다른 앱이 열 일이 없어서 exported=false -->
         <activity
             android:name=".ui.ForecastActivity"

@@ -160,6 +160,17 @@
                                     android:layout_height="wrap_content"
                                     android:textAppearance="?attr/textAppearanceBodyMedium"
                                     tools:text="체감 12°" />
+
+                                <!-- 어제보다 N° 추워요/더워요 (어제 기록이 없거나 차이가 작으면 숨김) -->
+                                <TextView
+                                    android:id="@+id/yesterdayText"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:textAppearance="?attr/textAppearanceLabelLarge"
+                                    android:visibility="gone"
+                                    tools:text="어제보다 4° 추워요"
+                                    tools:visibility="visible" />
                             </LinearLayout>
                         </LinearLayout>
 

@@ -4,4 +4,6 @@
     <color name="warning_background">#FF4E342E</color>
     <color name="rain_highlight">#FF0D3A5C</color>
     <color name="rain_text">#FF90CAF9</color>
+    <color name="colder_text">#FF90CAF9</color>
+    <color name="warmer_text">#FFFFB74D</color>
 </resources>

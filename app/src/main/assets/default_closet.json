@@ -1,0 +1,33 @@
+{
+  "_comment": "기본 옷장 (PLAN.md 3.2절). 첫 실행 세팅에서 미리 체크해서 보여준다. color가 null이면 세팅할 때 사용자가 고른다(MA-1, 가디건).",
+  "items": [
+    { "subType": "padding", "color": "black", "material": "down", "count": 1 },
+    { "subType": "coat", "color": "black", "material": "wool", "count": 1 },
+    { "subType": "ma1", "color": null, "material": "nylon", "count": 1 },
+    { "subType": "hood_zip", "color": "gray", "material": "cotton", "count": 1 },
+    { "subType": "cardigan", "color": null, "material": "cotton_acrylic", "count": 1 },
+    { "subType": "windbreaker", "color": "black", "material": "nylon", "count": 1 },
+
+    { "subType": "short_tee", "color": "white", "material": "cotton", "count": 2 },
+    { "subType": "short_tee", "color": "black", "material": "cotton", "count": 2 },
+    { "subType": "long_tee", "color": "white", "material": "cotton", "count": 1 },
+    { "subType": "shirt", "color": "white", "material": "cotton", "count": 1 },
+    { "subType": "sweatshirt", "color": "gray", "material": "cotton", "count": 1 },
+    { "subType": "hoodie", "color": "black", "material": "cotton", "count": 1 },
+    { "subType": "knit", "color": "black", "material": "cotton_acrylic", "count": 1 },
+    { "subType": "knit", "color": "ivory", "material": "cotton_acrylic", "count": 1 },
+    { "subType": "thermal", "color": "black", "material": "polyester_rayon", "count": 1 },
+
+    { "subType": "jeans", "color": "light_denim", "material": "denim", "count": 1 },
+    { "subType": "jeans", "color": "black_denim", "material": "denim", "count": 1 },
+    { "subType": "slacks", "color": "black", "material": "polyester", "count": 1 },
+    { "subType": "cotton_pants", "color": "beige", "material": "cotton", "count": 1 },
+    { "subType": "shorts", "color": "black", "material": "cotton", "count": 1 },
+
+    { "subType": "sneakers", "color": "white", "material": "canvas", "count": 1 },
+    { "subType": "sneakers", "color": "black", "material": "canvas", "count": 1 },
+    { "subType": "sneakers", "color": "gray", "material": "mesh", "count": 1 },
+
+    { "subType": "scarf", "color": "black", "material": "wool", "count": 1 }
+  ]
+}
