@@ -165,7 +165,7 @@ public class ClosetFragment extends Fragment implements ClosetAdapter.Listener {
     private String groupName(ClothingGroup group) {
         ClothingCatalog catalog = viewModel.getCatalog().getValue();
         ClothingItem first = group.first();
-        return catalog != null ? catalog.displayName(first.subType, first.color) : first.subType;
+        return catalog != null ? catalog.displayName(first.subType, first.color, first.warmthAdj) : first.subType;
     }
 
     private void openItem(ClothingItem item) {

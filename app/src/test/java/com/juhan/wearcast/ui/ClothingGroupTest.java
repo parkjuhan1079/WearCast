@@ -66,6 +66,18 @@ public class ClothingGroupTest {
     }
 
     @Test
+    public void 두께가_다르면_다른_묶음() {
+        List<ClothingItem> all = new ArrayList<>(times(2, "TOP", "knit", "black", "cotton_acrylic"));
+        ClothingItem thick = item("TOP", "knit", "black", "cotton_acrylic");
+        thick.warmthAdj = ClothingCatalog.THICK;
+        all.add(thick);
+        List<ClothingGroup> groups = ClothingGroup.group(all, "TOP", catalog);
+        assertEquals(2, groups.size());
+        assertEquals(0, groups.get(0).first().warmthAdj); // 보통 → 두꺼운 순
+        assertEquals(1, groups.get(1).first().warmthAdj);
+    }
+
+    @Test
     public void 고른_대분류만_보여준다() {
         List<ClothingItem> all = Arrays.asList(
                 item("OUTER", "padding", "black", "down"),

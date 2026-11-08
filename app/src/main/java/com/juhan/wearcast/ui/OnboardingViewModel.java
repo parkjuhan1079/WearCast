@@ -172,7 +172,7 @@ public class OnboardingViewModel extends AndroidViewModel {
                 item.material = m.id;
                 item.washMethod = m.washMethod;   // 소재에서 자동으로 정한 세탁 방법
                 item.wearLimit = m.wearLimit;
-                item.warmthAdj = 0;
+                item.warmthAdj = ClothingCatalog.clampWarmthAdj(row.warmthAdj); // 두께
                 item.status = ClothingItem.STATUS_AVAILABLE;
                 items.add(item);
             }

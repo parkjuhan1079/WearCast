@@ -73,7 +73,7 @@ public class ClosetAdapter extends RecyclerView.Adapter<ClosetAdapter.Holder> {
         ClothingCatalog.Material material = catalog.material(first.subType, first.material);
 
         // 이름: "흰 반팔 티" 또는 "흰 반팔 티 ×5"
-        String name = catalog.displayName(first.subType, first.color);
+        String name = catalog.displayName(first.subType, first.color, first.warmthAdj);
         if (group.size() > 1) {
             name = context.getString(R.string.closet_group_name, name, group.size());
         }

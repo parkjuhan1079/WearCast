@@ -212,6 +212,11 @@ public class OnboardingActivity extends AppCompatActivity implements OnboardingC
 
     @Override
     public void onPickColor(int position) {
+        pickColor(position, null);
+    }
+
+    /** 색 고르기. then이 있으면 색을 고른 뒤에 이어서 실행한다 ("다른 옷 추가"의 두께 고르기). */
+    private void pickColor(int position, Runnable then) {
         if (position < 0) {
             return;
         }
@@ -224,6 +229,22 @@ public class OnboardingActivity extends AppCompatActivity implements OnboardingC
             row.checked = true;
             adapter.notifyItemChanged(position);
             updateSummary();
+            if (then != null) {
+                then.run();
+            }
+        }, null);
+    }
+
+    /** 두께 고르기 (얇음 / 보통 / 두꺼움). 옷 등록 화면과 같은 창. */
+    private void pickThickness(int position) {
+        ClosetDraft row = viewModel.getRows().get(position);
+        ClothingCatalog.SubType subType = catalog.subType(row.subTypeId);
+        if (!ClothingPickers.hasWarmth(subType)) {
+            return; // 신발·액세서리는 두께 없음
+        }
+        ClothingPickers.pickThickness(this, subType, adj -> {
+            row.warmthAdj = adj;
+            adapter.notifyItemChanged(position);
         }, null);
     }
 
@@ -246,7 +267,7 @@ public class OnboardingActivity extends AppCompatActivity implements OnboardingC
     }
 
     /**
-     * "+ 다른 옷 추가": 대분류 → 세부 종류를 차례로 고른 뒤 바로 색 고르기 창을 연다.
+     * "+ 다른 옷 추가": 대분류 → 세부 종류 → 색 → 두께 창을 차례로 연다.
      * 옷장 탭의 + 버튼(ItemEditActivity)도 같은 순서·같은 창(ClothingPickers)을 쓴다.
      */
     private void pickCategoryToAdd() {
@@ -259,7 +280,7 @@ public class OnboardingActivity extends AppCompatActivity implements OnboardingC
                     adapter.notifyItemInserted(position);
                     binding.closetList.scrollToPosition(position);
                     updateSummary();
-                    onPickColor(position);
+                    pickColor(position, () -> pickThickness(position));
                 }, null), null);
     }
 }

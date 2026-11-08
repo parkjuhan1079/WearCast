@@ -114,10 +114,35 @@ public final class ClothingPickers {
                 .show();
     }
 
-    /** 보온 계산에 쓰는 옷인지 (신발·액세서리는 보온 계산 제외) */
+    /**
+     * 두께 고르기: 얇음 / 보통 / 두꺼움 (기모·두꺼운 소재).
+     * 고른 값은 보온 조정값 −1 / 0 / +1 로 돌려준다.
+     */
+    public static void pickThickness(Context context, ClothingCatalog.SubType subType,
+                                     OnPicked<Integer> onPicked, Runnable onCancel) {
+        final int[] values = {ClothingCatalog.THIN, ClothingCatalog.NORMAL, ClothingCatalog.THICK};
+        String[] labels = new String[values.length];
+        for (int i = 0; i < values.length; i++) {
+            labels[i] = thicknessLabel(context, values[i]);
+        }
+        new MaterialAlertDialogBuilder(context)
+                .setTitle(context.getString(R.string.picker_thickness_title, subType.name))
+                .setItems(labels, (dialog, which) -> onPicked.onPicked(values[which]))
+                .setOnCancelListener(dialog -> runIfNotNull(onCancel))
+                .show();
+    }
+
+    /** "얇음", "보통", "두꺼움 (기모·두꺼운 소재)" */
+    public static String thicknessLabel(Context context, int warmthAdj) {
+        int adj = ClothingCatalog.clampWarmthAdj(warmthAdj);
+        if (adj == ClothingCatalog.THIN) return context.getString(R.string.thickness_thin);
+        if (adj == ClothingCatalog.THICK) return context.getString(R.string.thickness_thick_with_hint);
+        return context.getString(R.string.thickness_normal);
+    }
+
+    /** 보온 계산에 쓰는 옷인지 (신발·액세서리는 보온 계산 제외 → 두께도 고르지 않는다) */
     public static boolean hasWarmth(ClothingCatalog.SubType subType) {
-        return !ClothingCatalog.SHOES.equals(subType.category)
-                && !ClothingCatalog.ACC.equals(subType.category);
+        return ClothingCatalog.usesThickness(subType);
     }
 
     private static void runIfNotNull(Runnable runnable) {

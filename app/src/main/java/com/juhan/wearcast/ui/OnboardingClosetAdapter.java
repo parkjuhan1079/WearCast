@@ -79,7 +79,8 @@ public class OnboardingClosetAdapter extends RecyclerView.Adapter<OnboardingClos
             listener.onChanged();
         });
 
-        b.nameText.setText(catalog.displayName(row.subTypeId, row.colorId));
+        // 두께가 보통이 아니면 "두꺼운 검정 니트"처럼 앞에 붙는다.
+        b.nameText.setText(catalog.displayName(row.subTypeId, row.colorId, row.warmthAdj));
         String categoryName = catalog.categoryName(subType.category);
         if (row.colorId == null) {
             b.detailText.setText(context.getString(R.string.onboarding_need_color, categoryName));

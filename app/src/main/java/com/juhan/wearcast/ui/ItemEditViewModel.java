@@ -170,8 +170,9 @@ public class ItemEditViewModel extends AndroidViewModel {
         washManual = m == null || !m.washMethod.equals(value);
     }
 
-    public void changeWarmth(int delta) {
-        warmthAdj = ClothingCatalog.clampWarmthAdj(warmthAdj + delta);
+    /** 두께: 얇음 −1 / 보통 0 / 두꺼움 +1 */
+    public void setThickness(int adj) {
+        warmthAdj = ClothingCatalog.clampWarmthAdj(adj);
     }
 
     public void changeCount(int delta) {

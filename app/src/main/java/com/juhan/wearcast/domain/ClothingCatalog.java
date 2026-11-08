@@ -187,9 +187,22 @@ public class ClothingCatalog {
         return Integer.MAX_VALUE;
     }
 
+    // 두께 (PLAN 4.2절). 화면에서는 "얇음 / 보통 / 두꺼움"으로 고르고, DB에는 보온 조정값으로 저장한다.
+    public static final int THIN = -1;
+    public static final int NORMAL = 0;
+    public static final int THICK = 1;
+
+    /** 이름 앞에 붙이는 두께 표시: 얇음 → "얇은 ", 두꺼움 → "두꺼운 ", 보통 → "" */
+    public static String thicknessPrefix(int warmthAdj) {
+        int adj = clampWarmthAdj(warmthAdj);
+        if (adj == THIN) return "얇은 ";
+        if (adj == THICK) return "두꺼운 ";
+        return "";
+    }
+
     /**
-     * 실제 보온 지수 = 세부 종류의 보온 지수 + 조정값(−1~+1). 0보다 작아지지는 않는다.
-     * (PLAN 4.2절: 세부 종류 선택 시 자동 입력, ±1 조정 가능)
+     * 실제 보온 지수 = 세부 종류의 보온 지수 + 두께 조정값(얇음 −1 / 보통 0 / 두꺼움 +1).
+     * 0보다 작아지지는 않는다. (PLAN 4.2절)
      */
     public static int warmth(SubType subType, int warmthAdj) {
         return Math.max(0, subType.warmth + clampWarmthAdj(warmthAdj));
@@ -287,5 +300,23 @@ public class ClothingCatalog {
         String name = s != null ? s.name : subTypeId;
         ColorInfo c = color(colorId);
         return c != null ? c.shortName + " " + name : name;
+    }
+
+    /**
+     * 두께까지 붙인 이름. 보통이면 그대로, 아니면 "두꺼운 검정 니트", "얇은 베이지 면바지".
+     * 신발·액세서리는 두께를 쓰지 않으므로 붙이지 않는다.
+     */
+    public String displayName(String subTypeId, String colorId, int warmthAdj) {
+        SubType s = subType(subTypeId);
+        String base = displayName(subTypeId, colorId);
+        if (s == null || !usesThickness(s)) {
+            return base;
+        }
+        return thicknessPrefix(warmthAdj) + base;
+    }
+
+    /** 두께(보온)를 고르는 옷인지. 신발·액세서리는 보온 계산에서 빠지므로 두께도 없다. */
+    public static boolean usesThickness(SubType subType) {
+        return !SHOES.equals(subType.category) && !ACC.equals(subType.category);
     }
 }

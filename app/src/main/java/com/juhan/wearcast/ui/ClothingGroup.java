@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 옷장 목록의 한 줄 = 세부 종류·색·소재가 같은 옷 묶음. 예) "흰 반팔 티 ×5".
+ * 옷장 목록의 한 줄 = 세부 종류·색·소재·두께가 같은 옷 묶음. 예) "흰 반팔 티 ×5".
  * DB에는 한 벌마다 한 줄씩 저장되어 있어서, 화면에 보여주기 전에 여기서 묶는다.
  */
 public class ClothingGroup {
@@ -25,18 +25,18 @@ public class ClothingGroup {
         return items.size();
     }
 
-    /** 세부 종류·색·소재가 같으면 같은 묶음 */
+    /** 세부 종류·색·소재·두께가 같으면 같은 묶음 ("두꺼운 검정 니트"와 "검정 니트"는 따로) */
     static String keyOf(ClothingItem item) {
-        return item.subType + "|" + item.color + "|" + item.material;
+        return item.subType + "|" + item.color + "|" + item.material + "|" + item.warmthAdj;
     }
 
     /**
      * category 대분류의 옷만 골라 묶고, 세부 종류 순서(JSON 순) → 색 순서로 정렬한다.
-     * (보온 지수 조정값·세탁 방법·메모가 달라도 같은 종류·색·소재면 한 묶음으로 보여준다)
+     * (세탁 방법·메모가 달라도 같은 종류·색·소재·두께면 한 묶음으로 보여준다)
      */
     public static List<ClothingGroup> group(List<ClothingItem> all, String category,
                                             ClothingCatalog catalog) {
-        // LinkedHashMap: 넣은 순서를 기억하는 Map. 키(종류|색|소재)마다 묶음을 하나씩 만든다.
+        // LinkedHashMap: 넣은 순서를 기억하는 Map. 키(종류|색|소재|두께)마다 묶음을 하나씩 만든다.
         Map<String, ClothingGroup> map = new LinkedHashMap<>();
         for (ClothingItem item : all) {
             if (!item.category.equals(category)) {
@@ -63,7 +63,11 @@ public class ClothingGroup {
             if (byColor != 0) {
                 return byColor;
             }
-            return a.first().material.compareTo(b.first().material);
+            int byMaterial = a.first().material.compareTo(b.first().material);
+            if (byMaterial != 0) {
+                return byMaterial;
+            }
+            return Integer.compare(a.first().warmthAdj, b.first().warmthAdj); // 얇은 → 보통 → 두꺼운
         });
         return groups;
     }

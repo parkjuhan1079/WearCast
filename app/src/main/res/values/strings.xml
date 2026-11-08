@@ -83,6 +83,10 @@
     <string name="picker_color_title">%1$s 색</string>
     <string name="picker_material_title">%1$s 소재</string>
     <string name="picker_wash_title">세탁 방법</string>
+    <string name="picker_thickness_title">%1$s 두께</string>
+    <string name="thickness_thin">얇음</string>
+    <string name="thickness_normal">보통</string>
+    <string name="thickness_thick_with_hint">두꺼움 (기모·두꺼운 소재)</string>
 
     <!-- 옷 상태 -->
     <string name="status_clean">깨끗함</string>
@@ -126,16 +130,14 @@
     <string name="item_field_material">소재</string>
     <string name="item_field_wash">세탁 방법</string>
     <string name="item_field_warmth">보온 지수</string>
+    <string name="item_field_thickness">두께</string>
+    <string name="item_warmth_hint">보온 지수 %1$d</string>
     <string name="item_field_traits">특성</string>
     <string name="item_field_count">수량</string>
     <string name="item_field_memo">메모 (선택)</string>
     <string name="item_not_chosen">선택해 주세요</string>
     <string name="item_wash_auto">소재에 맞게 자동으로 정했어요</string>
     <string name="item_wash_manual">직접 바꾼 방법이에요 (소재 권장: %1$s)</string>
-    <string name="item_warmth_minus">보온 지수 1 낮추기</string>
-    <string name="item_warmth_plus">보온 지수 1 높이기</string>
-    <string name="item_warmth_default">%1$d (기본)</string>
-    <string name="item_warmth_adjusted">%1$d (기본 %2$d %3$s)</string>
     <string name="item_count">%1$d벌</string>
     <string name="item_need_subtype">세부 종류를 골라 주세요</string>
     <string name="item_need_color">색을 골라 주세요</string>
@@ -146,6 +148,28 @@
     <string name="trait_always_layered">항상 안에 받쳐 입기</string>
     <string name="trait_layered_when_cold">추운 날(12° 미만) 안에 받쳐 입기</string>
     <string name="trait_none">없음</string>
+
+    <!-- 오늘의 코디 -->
+    <string name="outfit_activity_time">활동 시간</string>
+    <string name="outfit_indoor">실내에 오래 있음</string>
+    <string name="outfit_sweaty">땀 많이 흘릴 예정 (운동 등)</string>
+    <string name="outfit_smelly">냄새 배는 곳 갈 예정 (고깃집·회식)</string>
+    <string name="outfit_result_title">추천 코디</string>
+    <string name="outfit_weather">활동 시간 체감 %1$d° ~ %2$d° · 기온 차 %3$d°</string>
+    <string name="outfit_targets">필요한 보온: 전체 %1$d · 안쪽 %2$d · 아우터 %3$d</string>
+    <string name="outfit_total">보온 합계: 안쪽 %1$d · 전체 %2$d</string>
+    <string name="outfit_warmth">보온 %1$d</string>
+    <string name="outfit_warmth_plus">보온 +%1$d</string>
+    <string name="outfit_none">없음</string>
+    <string name="outfit_loading">날씨와 옷장을 불러오는 중이에요. 홈에서 날씨가 보이면 여기에도 추천이 나와요.</string>
+    <string name="outfit_ended">오늘 활동 시간이 이미 지났어요. 위에서 활동 시간을 바꿔 보세요.</string>
+    <string name="slot_outer">아우터</string>
+    <string name="slot_mid">중간</string>
+    <string name="slot_top">상의</string>
+    <string name="slot_under">받쳐 입기</string>
+    <string name="slot_bottom">하의</string>
+    <string name="slot_carry">챙겨가기</string>
+    <string name="outfit_next_day">다음 날 %1$s</string>
 
     <!-- 시간별 날씨 화면 -->
     <string name="title_forecast">시간별 날씨</string>

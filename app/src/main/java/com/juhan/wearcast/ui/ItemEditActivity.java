@@ -154,7 +154,7 @@ public class ItemEditActivity extends AppCompatActivity {
             }
             new MaterialAlertDialogBuilder(this)
                     .setTitle(getString(R.string.closet_delete_title,
-                            catalog.displayName(item.subType, item.color)))
+                            catalog.displayName(item.subType, item.color, item.warmthAdj)))
                     .setMessage(R.string.closet_delete_message)
                     .setNegativeButton(R.string.cancel, null)
                     .setPositiveButton(R.string.delete, (d, w) -> viewModel.delete())
@@ -167,7 +167,7 @@ public class ItemEditActivity extends AppCompatActivity {
         ClothingCatalog.Material material = catalog.material(item.subType, item.material);
         ClothingCatalog.ColorInfo color = catalog.color(item.color);
 
-        binding.detailName.setText(catalog.displayName(item.subType, item.color));
+        binding.detailName.setText(catalog.displayName(item.subType, item.color, item.warmthAdj));
         binding.detailCategory.setText(catalog.categoryName(item.category));
         binding.detailSwatch.setBackground(OnboardingClosetAdapter.makeSwatch(this, color));
 
@@ -189,7 +189,10 @@ public class ItemEditActivity extends AppCompatActivity {
         appendLine(info, R.string.item_field_color, color != null ? color.name : item.color);
         appendLine(info, R.string.item_field_material, material != null ? material.name : item.material);
         if (subType != null && ClothingPickers.hasWarmth(subType)) {
-            appendLine(info, R.string.item_field_warmth, warmthText(subType, item.warmthAdj));
+            appendLine(info, R.string.item_field_thickness,
+                    ClothingPickers.thicknessLabel(this, item.warmthAdj));
+            appendLine(info, R.string.item_field_warmth,
+                    String.valueOf(ClothingCatalog.warmth(subType, item.warmthAdj)));
             appendLine(info, R.string.item_field_traits, traitsText(subType));
         }
         if (item.memo != null) {
@@ -255,7 +258,15 @@ public class ItemEditActivity extends AppCompatActivity {
             ClothingPickers.pickSubType(this, catalog, categoryId, subType -> {
                 viewModel.setSubType(catalog, subType);
                 showForm();
-                pickColor();
+                // 색을 고르면 이어서 두께 (신발·액세서리는 두께 없음)
+                pickColor(() -> {
+                    if (ClothingPickers.hasWarmth(subType)) {
+                        ClothingPickers.pickThickness(this, subType, adj -> {
+                            viewModel.setThickness(adj);
+                            showForm();
+                        }, null);
+                    }
+                });
             }, this::finish);
         }, this::finish);
     }
@@ -288,13 +299,15 @@ public class ItemEditActivity extends AppCompatActivity {
                     showForm();
                 }));
 
-        binding.warmthMinus.setOnClickListener(v -> {
-            viewModel.changeWarmth(-1);
-            showForm();
-        });
-        binding.warmthPlus.setOnClickListener(v -> {
-            viewModel.changeWarmth(+1);
-            showForm();
+        binding.thicknessButton.setOnClickListener(v -> {
+            ClothingCatalog.SubType subType = currentSubType();
+            if (subType == null) {
+                return;
+            }
+            ClothingPickers.pickThickness(this, subType, adj -> {
+                viewModel.setThickness(adj);
+                showForm();
+            }, null);
         });
         binding.countMinus.setOnClickListener(v -> {
             viewModel.changeCount(-1);
@@ -344,6 +357,11 @@ public class ItemEditActivity extends AppCompatActivity {
     }
 
     private void pickColor() {
+        pickColor(null);
+    }
+
+    /** 색 고르기. then이 있으면 색을 고른 뒤에 이어서 실행한다 (새 옷 등록의 두께 고르기). */
+    private void pickColor(Runnable then) {
         ClothingCatalog.SubType subType = currentSubType();
         if (subType == null) {
             return;
@@ -352,6 +370,9 @@ public class ItemEditActivity extends AppCompatActivity {
         ClothingPickers.pickColor(this, catalog, subType, material, color -> {
             viewModel.colorId = color.id;
             showForm();
+            if (then != null) {
+                then.run();
+            }
         }, null);
     }
 
@@ -396,14 +417,14 @@ public class ItemEditActivity extends AppCompatActivity {
             binding.washHint.setText(R.string.item_wash_auto);
         }
 
-        // 보온 지수: 신발·액세서리는 보온 계산에서 빠지므로 숨긴다.
-        boolean showWarmth = subType != null && ClothingPickers.hasWarmth(subType);
-        binding.warmthRow.setVisibility(showWarmth ? View.VISIBLE : View.GONE);
-        if (showWarmth) {
-            binding.warmthText.setText(warmthText(subType, viewModel.warmthAdj));
-            binding.warmthMinus.setEnabled(viewModel.warmthAdj > -1
-                    && ClothingCatalog.warmth(subType, viewModel.warmthAdj) > 0);
-            binding.warmthPlus.setEnabled(viewModel.warmthAdj < 1);
+        // 두께: 신발·액세서리는 보온 계산에서 빠지므로 숨긴다.
+        boolean showThickness = subType != null && ClothingPickers.hasWarmth(subType);
+        binding.thicknessRow.setVisibility(showThickness ? View.VISIBLE : View.GONE);
+        binding.warmthHint.setVisibility(showThickness ? View.VISIBLE : View.GONE);
+        if (showThickness) {
+            binding.thicknessButton.setText(ClothingPickers.thicknessLabel(this, viewModel.warmthAdj));
+            binding.warmthHint.setText(getString(R.string.item_warmth_hint,
+                    ClothingCatalog.warmth(subType, viewModel.warmthAdj)));
         }
 
         // 수량은 새로 등록할 때만 (이미 있는 옷은 한 벌씩 따로 저장되어 있다)
@@ -423,15 +444,6 @@ public class ItemEditActivity extends AppCompatActivity {
         binding.saveButton.setEnabled(viewModel.canSave());
     }
 
-    /** "5 (기본 4 +1)" 처럼 실제 보온 지수와 조정값 */
-    private String warmthText(ClothingCatalog.SubType subType, int adj) {
-        int value = ClothingCatalog.warmth(subType, adj);
-        if (adj == 0) {
-            return getString(R.string.item_warmth_default, value);
-        }
-        return getString(R.string.item_warmth_adjusted, value, subType.warmth,
-                adj > 0 ? "+" + adj : String.valueOf(adj));
-    }
 
     /** 세부 종류 특성: 방풍 · 중간 레이어 가능 · 받쳐 입기 가능 · 항상 받쳐 입기 */
     private String traitsText(ClothingCatalog.SubType subType) {

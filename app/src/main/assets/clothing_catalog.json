@@ -216,7 +216,7 @@
       ]
     },
     {
-      "id": "cotton_pants", "name": "면바지", "category": "BOTTOM", "warmth": 1,
+      "id": "cotton_pants", "name": "면바지", "category": "BOTTOM", "warmth": 2,
       "windproof": false, "midLayer": false, "underLayer": false, "underOnly": false, "layerUnder": "NEVER",
       "storage": "바지걸이",
       "materials": [
@@ -225,7 +225,7 @@
       ]
     },
     {
-      "id": "jeans", "name": "청바지", "category": "BOTTOM", "warmth": 1,
+      "id": "jeans", "name": "청바지", "category": "BOTTOM", "warmth": 2,
       "windproof": false, "midLayer": false, "underLayer": false, "underOnly": false, "layerUnder": "NEVER",
       "storage": "접거나 걸기",
       "materials": [
@@ -233,7 +233,7 @@
       ]
     },
     {
-      "id": "slacks", "name": "슬랙스", "category": "BOTTOM", "warmth": 1,
+      "id": "slacks", "name": "슬랙스", "category": "BOTTOM", "warmth": 2,
       "windproof": false, "midLayer": false, "underLayer": false, "underOnly": false, "layerUnder": "NEVER",
       "storage": "바지걸이",
       "materials": [
@@ -242,7 +242,7 @@
       ]
     },
     {
-      "id": "fleece_pants", "name": "기모 바지", "category": "BOTTOM", "warmth": 2,
+      "id": "fleece_pants", "name": "기모 바지", "category": "BOTTOM", "warmth": 3,
       "windproof": false, "midLayer": false, "underLayer": false, "underOnly": false, "layerUnder": "NEVER",
       "storage": "바지걸이",
       "materials": [

@@ -11,6 +11,8 @@ public class ClosetDraft {
     public String materialId;
     public int count;
     public boolean checked;
+    /** 두께: 얇음 −1 / 보통 0 / 두꺼움 +1 (기본 보통) */
+    public int warmthAdj = 0;
 
     public ClosetDraft(String subTypeId, String colorId, String materialId, int count,
                        boolean checked) {

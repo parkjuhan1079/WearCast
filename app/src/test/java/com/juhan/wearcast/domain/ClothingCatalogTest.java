@@ -50,7 +50,10 @@ public class ClothingCatalogTest {
         assertEquals(4, warmth("thick_knit"));
         assertEquals(2, warmth("thermal"));
         assertEquals(0, warmth("shorts"));
-        assertEquals(2, warmth("fleece_pants"));
+        assertEquals(2, warmth("cotton_pants"));
+        assertEquals(2, warmth("jeans"));
+        assertEquals(2, warmth("slacks"));
+        assertEquals(3, warmth("fleece_pants"));
     }
 
     @Test
@@ -158,6 +161,27 @@ public class ClothingCatalogTest {
     public void 발열_내의는_상의_수에_넣지_않는다() {
         assertFalse(ClosetSetupRule.countsAsTop(catalog.subType("thermal")));
         assertTrue(ClosetSetupRule.countsAsTop(catalog.subType("short_tee")));
+    }
+
+    @Test
+    public void 두께는_보온_지수_마이너스1_0_플러스1() {
+        ClothingCatalog.SubType knit = catalog.subType("knit"); // 기본 3
+        assertEquals(2, ClothingCatalog.warmth(knit, ClothingCatalog.THIN));
+        assertEquals(3, ClothingCatalog.warmth(knit, ClothingCatalog.NORMAL));
+        assertEquals(4, ClothingCatalog.warmth(knit, ClothingCatalog.THICK));
+        // 기모 바지는 종류에 기모가 들어 있어서 보통(3)이 기본
+        assertEquals(3, ClothingCatalog.warmth(catalog.subType("fleece_pants"), ClothingCatalog.NORMAL));
+    }
+
+    @Test
+    public void 두께가_보통이_아니면_이름_앞에_붙는다() {
+        assertEquals("검정 니트", catalog.displayName("knit", "black", ClothingCatalog.NORMAL));
+        assertEquals("두꺼운 검정 니트", catalog.displayName("knit", "black", ClothingCatalog.THICK));
+        assertEquals("얇은 베이지 면바지",
+                catalog.displayName("cotton_pants", "beige", ClothingCatalog.THIN));
+        // 신발·액세서리는 두께가 없다
+        assertEquals("흰 운동화", catalog.displayName("sneakers", "white", ClothingCatalog.THICK));
+        assertFalse(ClothingCatalog.usesThickness(catalog.subType("scarf")));
     }
 
     @Test
