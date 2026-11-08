@@ -12,7 +12,6 @@ import android.location.LocationManager;
 import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -39,9 +38,6 @@ import java.util.Locale;
  * 권한 요청 창을 띄우려면 Fragment가 필요해서, Fragment의 onCreate()에서 만들어야 한다.
  */
 public class LocationHelper {
-
-    /** 위치 디버그 로그 태그. adb logcat -s WearCastLoc 로 볼 수 있다. */
-    public static final String TAG = "WearCastLoc";
 
     /** 위치를 못 받을 때 쓰는 기본 좌표: 서울시청 */
     public static final double SEOUL_LAT = 37.5665;
@@ -137,12 +133,10 @@ public class LocationHelper {
         LocationManager locationManager =
                 (LocationManager) appContext.getSystemService(Context.LOCATION_SERVICE);
         if (locationManager == null || !locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-            Log.d(TAG, "GPS 사용 불가 → Fused로");
             requestFusedLocation();
             return;
         }
 
-        Log.d(TAG, "GPS 위치 요청 (5초)");
         CancellationSignal cancelSignal = new CancellationSignal();
         // 람다 안에서 값을 바꾸려면 배열로 감싸야 한다. "GPS 결과와 5초 타이머 중 먼저 온 쪽만 처리"하기 위한 표시.
         final boolean[] finished = {false};
@@ -151,7 +145,6 @@ public class LocationHelper {
             if (finished[0]) return;
             finished[0] = true;
             cancelSignal.cancel(); // GPS 요청 취소
-            Log.d(TAG, "GPS 5초 안에 못 받음 → Fused로");
             requestFusedLocation();
         };
         mainHandler.postDelayed(timeout, CURRENT_LOCATION_TIMEOUT_MILLIS);
@@ -163,11 +156,9 @@ public class LocationHelper {
                         finished[0] = true;
                         mainHandler.removeCallbacks(timeout);
                         if (location != null) {
-                            Log.d(TAG, "GPS: 받은 지 " + ageSeconds(location) + "초");
                             saveLastLocation(location);
                             deliver(location.getLatitude(), location.getLongitude(), Source.CURRENT);
                         } else {
-                            Log.d(TAG, "GPS 결과 null → Fused로");
                             requestFusedLocation();
                         }
                     });
@@ -175,7 +166,6 @@ public class LocationHelper {
             // 대략적 위치 권한으로 GPS를 못 쓰는 기기(Android 11 이하)
             finished[0] = true;
             mainHandler.removeCallbacks(timeout);
-            Log.d(TAG, "GPS 권한 없음 → Fused로: " + e);
             requestFusedLocation();
         }
     }
@@ -190,21 +180,16 @@ public class LocationHelper {
                 .setDurationMillis(CURRENT_LOCATION_TIMEOUT_MILLIS)
                 .setMaxUpdateAgeMillis(0)
                 .build();
-        Log.d(TAG, "getCurrentLocation 요청 (BALANCED, 5초)");
         fusedClient.getCurrentLocation(request, null)
                 .addOnSuccessListener(location -> {
                     if (location != null) {
-                        Log.d(TAG, "getCurrentLocation: provider=" + location.getProvider()
-                                + ", 받은 지 " + ageSeconds(location) + "초");
                         saveLastLocation(location);
                         deliver(location.getLatitude(), location.getLongitude(), Source.CURRENT);
                     } else {
-                        Log.d(TAG, "getCurrentLocation 결과 null (5초 안에 못 받음)");
                         useLastKnown(); // 5초 안에 못 받음
                     }
                 })
                 .addOnFailureListener(e -> {
-                    Log.d(TAG, "getCurrentLocation 실패: " + e);
                     useLastKnown();
                 });
     }
@@ -215,12 +200,9 @@ public class LocationHelper {
         fusedClient.getLastLocation()
                 .addOnSuccessListener(location -> {
                     if (location != null) {
-                        Log.d(TAG, "getLastLocation: provider=" + location.getProvider()
-                                + ", 받은 지 " + ageSeconds(location) + "초");
                         saveLastLocation(location);
                         deliver(location.getLatitude(), location.getLongitude(), Source.LAST_KNOWN);
                     } else {
-                        Log.d(TAG, "getLastLocation 결과 null");
                         useSavedOrDefault();
                     }
                 })
@@ -245,14 +227,7 @@ public class LocationHelper {
                 .apply();
     }
 
-    /** 위치가 몇 초 전에 측정된 것인지 (로그 확인용). */
-    private static long ageSeconds(Location location) {
-        long nowNanos = android.os.SystemClock.elapsedRealtimeNanos();
-        return (nowNanos - location.getElapsedRealtimeNanos()) / 1_000_000_000L;
-    }
-
     private void deliver(double lat, double lon, Source source) {
-        Log.d(TAG, "위치 결정: lat=" + lat + ", lon=" + lon + ", 출처=" + source);
         if (pendingCallback != null) {
             pendingCallback.onLocation(lat, lon, source);
         }
@@ -266,22 +241,17 @@ public class LocationHelper {
     public static String findPlaceName(Context context, double lat, double lon) {
         // 기기에 Geocoder 기능이 없으면(Google Play가 없는 에뮬레이터 등) 바로 포기한다.
         if (!Geocoder.isPresent()) {
-            Log.d(TAG, "Geocoder 없음");
             return null;
         }
         try {
             Geocoder geocoder = new Geocoder(context, Locale.KOREA);
             List<Address> results = geocoder.getFromLocation(lat, lon, 1);
             if (results == null || results.isEmpty()) {
-                Log.d(TAG, "Geocoder 결과 없음: lat=" + lat + ", lon=" + lon);
                 return null;
             }
             String name = makePlaceName(results.get(0));
-            Log.d(TAG, "Geocoder: lat=" + lat + ", lon=" + lon + " → " + name
-                    + " (" + results.get(0).getAddressLine(0) + ")");
             return name;
         } catch (IOException | IllegalArgumentException e) {
-            Log.d(TAG, "Geocoder 실패: " + e);
             return null;
         }
     }

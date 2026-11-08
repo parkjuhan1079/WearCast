@@ -2,7 +2,6 @@ package com.juhan.wearcast.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -97,7 +96,6 @@ public class HomeFragment extends Fragment {
      * 위치는 매번 새로 요청하고, force=true(당겨서 새로고침·재시도)면 10분 캐시도 무시한다.
      */
     private void loadWeather(boolean force) {
-        Log.d(LocationHelper.TAG, force ? "새로고침 시작 (당김/재시도)" : "화면 열림: 불러오기 시작");
         binding.swipeRefresh.setRefreshing(true);
         locationHelper.requestLocation((lat, lon, source) -> {
             // 위치를 받는 사이에 화면이 닫혔으면 아무것도 하지 않는다.

@@ -1,7 +1,5 @@
 package com.juhan.wearcast.data;
 
-import android.util.Log;
-
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -28,9 +26,6 @@ import retrofit2.converter.gson.GsonConverterFactory;
  * 앱 전체에서 하나만 만들어 쓴다(싱글톤). 그래서 홈과 시간별 날씨 화면이 같은 결과를 공유할 수 있다.
  */
 public class WeatherRepository {
-
-    /** 위치·캐시 확인용 로그 태그 (LocationHelper와 같은 태그). API 키는 절대 찍지 않는다. */
-    private static final String TAG = "WearCastLoc";
 
     private static final String BASE_URL = "https://api.openweathermap.org/";
     private static final String UNITS = "metric"; // °C, m/s
@@ -87,15 +82,12 @@ public class WeatherRepository {
      */
     public void loadWeather(double lat, double lon, boolean force) {
         if (isLoading) {
-            Log.d(TAG, "날씨: 이미 불러오는 중이라 건너뜀 (lat=" + lat + ", lon=" + lon + ")");
             return; // 이미 불러오는 중이면 또 부르지 않는다
         }
         if (!force && isFresh(lat, lon)) {
-            Log.d(TAG, "날씨: 10분 캐시 사용 (lat=" + lat + ", lon=" + lon + ")");
             status.setValue(LoadStatus.SUCCESS); // 저장해 둔 값을 그대로 쓴다
             return;
         }
-        Log.d(TAG, "날씨: API 호출 (force=" + force + ", lat=" + lat + ", lon=" + lon + ")");
         if (BuildConfig.OPENWEATHER_API_KEY.isEmpty()) {
             fail("local.properties에 OPENWEATHER_API_KEY를 넣어 주세요.");
             return;
@@ -184,14 +176,12 @@ public class WeatherRepository {
     }
 
     private void succeed(WeatherData data) {
-        Log.d(TAG, "날씨: 받음 (API 지역 이름=" + data.current.name + ", lat=" + data.lat + ", lon=" + data.lon + ")");
         isLoading = false;
         weatherData.setValue(data);
         status.setValue(LoadStatus.SUCCESS);
     }
 
     private void fail(String message) {
-        Log.d(TAG, "날씨: 실패 - " + message);
         isLoading = false;
         errorMessage.setValue(message);
         status.setValue(LoadStatus.ERROR);

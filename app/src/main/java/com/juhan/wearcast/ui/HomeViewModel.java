@@ -1,7 +1,6 @@
 package com.juhan.wearcast.ui;
 
 import android.app.Application;
-import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -138,7 +137,6 @@ public class HomeViewModel extends AndroidViewModel {
 
         // 같은 좌표의 동네 이름은 이미 구했으면 다시 구하지 않는다.
         if (lat == placeLat && lon == placeLon && placeName.getValue() != null) {
-            Log.d(LocationHelper.TAG, "동네 이름: 같은 좌표라 재사용 → " + placeName.getValue());
             return;
         }
         placeLat = lat;
