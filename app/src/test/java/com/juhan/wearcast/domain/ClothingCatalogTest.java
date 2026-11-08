@@ -49,11 +49,9 @@ public class ClothingCatalogTest {
         assertEquals(1, warmth("short_tee"));
         assertEquals(4, warmth("thick_knit"));
         assertEquals(2, warmth("thermal"));
-        assertEquals(0, warmth("shorts"));
-        assertEquals(2, warmth("cotton_pants"));
-        assertEquals(2, warmth("jeans"));
-        assertEquals(2, warmth("slacks"));
-        assertEquals(3, warmth("fleece_pants"));
+        // 하의는 보온 합에 넣지 않는다 (등급 범위로 고른다 → BottomGradeTest)
+        assertEquals(0, ClothingCatalog.warmth(catalog.subType("jeans"), ClothingCatalog.THICK));
+        assertFalse(ClothingCatalog.usesWarmth(catalog.subType("fleece_pants")));
     }
 
     @Test
@@ -169,8 +167,9 @@ public class ClothingCatalogTest {
         assertEquals(2, ClothingCatalog.warmth(knit, ClothingCatalog.THIN));
         assertEquals(3, ClothingCatalog.warmth(knit, ClothingCatalog.NORMAL));
         assertEquals(4, ClothingCatalog.warmth(knit, ClothingCatalog.THICK));
-        // 기모 바지는 종류에 기모가 들어 있어서 보통(3)이 기본
-        assertEquals(3, ClothingCatalog.warmth(catalog.subType("fleece_pants"), ClothingCatalog.NORMAL));
+        // 하의도 두께를 고른다 (등급이 바뀐다). 하의 발열 내의는 두께가 없다.
+        assertTrue(ClothingCatalog.usesThickness(catalog.subType("jeans")));
+        assertFalse(ClothingCatalog.usesThickness(catalog.subType("bottom_thermal")));
     }
 
     @Test
@@ -182,6 +181,21 @@ public class ClothingCatalogTest {
         // 신발·액세서리는 두께가 없다
         assertEquals("흰 운동화", catalog.displayName("sneakers", "white", ClothingCatalog.THICK));
         assertFalse(ClothingCatalog.usesThickness(catalog.subType("scarf")));
+    }
+
+    @Test
+    public void 하의_발열_내의는_받쳐_입기_전용이고_기본_색은_검정() {
+        ClothingCatalog.SubType s = catalog.subType("bottom_thermal");
+        assertEquals(ClothingCatalog.BOTTOM, s.category);
+        assertTrue(s.underOnly);
+        assertEquals("black", s.defaultColor);
+        assertNull(catalog.subType("thermal").defaultColor);
+        // 세탁 기준은 상의 발열 내의와 같다
+        ClothingCatalog.Material top = catalog.material("thermal", "polyester_rayon");
+        ClothingCatalog.Material bottom = catalog.material("bottom_thermal", "polyester_rayon");
+        assertEquals(top.wearLimit, bottom.wearLimit);
+        assertEquals(top.washMethod, bottom.washMethod);
+        assertFalse(ClosetSetupRule.countsAsBottom(s)); // 하의 1벌 계산에 안 들어간다
     }
 
     @Test

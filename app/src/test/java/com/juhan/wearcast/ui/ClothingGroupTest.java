@@ -112,7 +112,7 @@ public class ClothingGroupTest {
         assertEquals(6, ClothingCatalog.warmth(padding, 1));
         assertEquals(4, ClothingCatalog.warmth(padding, -1));
         assertEquals(6, ClothingCatalog.warmth(padding, 3));   // +3을 넣어도 +1까지만
-        ClothingCatalog.SubType shorts = catalog.subType("shorts"); // 기본 0
-        assertEquals(0, ClothingCatalog.warmth(shorts, -1));   // 0 밑으로는 안 내려간다
+        ClothingCatalog.SubType cardigan = catalog.subType("cardigan"); // 기본 1
+        assertEquals(0, ClothingCatalog.warmth(cardigan, -1));   // 얇은 가디건 0, 0 밑으로는 안 내려간다
     }
 }

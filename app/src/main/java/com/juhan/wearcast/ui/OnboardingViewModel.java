@@ -123,7 +123,8 @@ public class OnboardingViewModel extends AndroidViewModel {
 
     /** "+ 다른 옷 추가": 색은 사용자가 바로 고르게 비워 두고, 소재는 첫 번째 소재로 시작한다. */
     public int addRow(ClothingCatalog.SubType subType) {
-        rows.add(new ClosetDraft(subType.id, null, subType.defaultMaterial().id, 1, true));
+        // 기본 색이 있는 옷(하의 발열 내의 → 검정)은 색을 미리 넣어 둔다. 없으면 null = 사용자가 고른다
+        rows.add(new ClosetDraft(subType.id, subType.defaultColor, subType.defaultMaterial().id, 1, true));
         return rows.size() - 1;
     }
 

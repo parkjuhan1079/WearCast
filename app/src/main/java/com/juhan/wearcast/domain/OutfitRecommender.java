@@ -11,9 +11,11 @@ import java.util.function.Predicate;
 
 /**
  * 코디 추천 (PLAN 4.1절). 6단계에서는 "보온" 부분만 구현했다.
- *   2단계 목표 보온: W(T) 표 → 전체·이너·아우터 목표, 실내 규칙, 아우터 부족분을 이너로, 폭염·한파
+ *   보온은 "상체는 보온 합, 하의는 등급별 적정 체감 범위"로 나눠서 본다.
+ *   (아우터는 다리를 거의 덮지 않으므로 하의를 보온 합에 섞으면 추운 날 바지가 얇게 나온다)
+ *   2단계 목표 보온: 상체 W(T) 표 → 상체 전체·이너·아우터 목표, 실내 규칙, 아우터 부족분을 이너로, 폭염·한파
  *   3단계 후보 고르기: 깨끗한 옷부터, 없으면 곧 세탁 → 세탁 필요 순으로 단계적 완화
- *   4단계 몸통 조합: 아우터 × 중간 레이어 × 상의 × 받쳐 입기 × 하의를 모두 만들어 보고 점수가 높은 순
+ *   4단계 몸통 조합: 아우터 × 중간 레이어 × 상의 × 받쳐 입기 × 하의 × 하의 발열 내의를 모두 만들어 보고 점수가 높은 순
  * 색·신선도·무작위 점수, 신발·액세서리, 시간대별 안내는 7단계에서 더한다.
  *
  * 입력 날씨는 WeatherAnalyzer가 활동 시간만 잘라 만든 요약(최저·최고 체감, 기온 차)이다.
@@ -26,19 +28,18 @@ public final class OutfitRecommender {
     public static final String SLOT_BOTTOM = "BOTTOM";
 
     // ───── PLAN 4.1절 숫자 ─────
-    // 긴바지 보온을 2로 올리면서(청바지 1 → 2) 이너 쪽 상한도 1씩 올렸다.
-    static final int INNER_MAX = 6;            // 이너 목표 최대 6
-    static final int INNER_COLD_MAX = 7;       // 최저 체감 5° 미만이면 최대 7 (아우터가 다리를 덮지 않으니 기모 바지 자리)
-    static final int INNER_INDOOR_MAX = 4;     // 실내에 오래 있음 + 바깥 최저 12° 미만 → 이너 최대 4
+    // 이너 = 상체 이너 (상의 + 받쳐 입기). 하의는 보온 합에서 빠지고 BottomGrade 범위로 고른다.
+    static final int INNER_MAX = 4;            // 상체 이너 목표 최대 4
+    static final int INNER_INDOOR_MAX = 2;     // 실내에 오래 있음 + 바깥 최저 12° 미만 → 상체 이너 최대 2
     static final int INDOOR_COLD = 12;
-    static final int INNER_RAISED_MAX = 9;     // 아우터 부족분을 넘겨도 이너는 최대 9
+    static final int INNER_RAISED_MAX = 6;     // 아우터 부족분을 넘겨도 상체 이너는 최대 6
     static final int RANGE_FOR_MID = 8;        // 활동 중 기온 차 8° 이상 → 중간 레이어
     static final int SUMMER_MAX = 23;          // 여름(최고 23° 이상) + 실내 → 얇은 겉옷 챙기기
     static final int HEAT_MAX = 33;            // 폭염: 최고 체감 33° 이상
     static final int COLD_MIN = -10;           // 한파: 최저 체감 −10° 이하
     static final double LONG_ACTIVITY_HOURS = 8; // 폭염 + 8시간 이상 → 여벌 티
     static final int UNDER_WHEN_COLD = 12;     // 맨투맨·후드티는 최저 12° 미만일 때만 받쳐 입기
-    static final int THERMAL_BELOW = 5;        // 발열 내의는 최저 5° 미만일 때만
+    static final int THERMAL_BELOW = 5;        // 발열 내의는 최저 5° 미만일 때만 (상의·하의 둘 다)
     static final int UNDER_TEE = 1;            // 받쳐 입은 티 +1
     static final int UNDER_THERMAL = 2;        // 받쳐 입은 발열 내의 +2
 
@@ -46,12 +47,13 @@ public final class OutfitRecommender {
     static final double FIT_WEIGHT = 3;        // 온도 적합 ×3
     static final double SHORT_FACTOR = 1.5;    // 모자라면 1.5배 감점
     static final double AIRING_PENALTY = -3;   // 환기 중 아우터 −3
+    static final double NO_BOTTOM_THERMAL_BONUS = 0.3; // 하의 감점이 같으면 하의 발열 내의 없는 쪽 (덜 껴입기)
     // 폭염·한파 가산·감점 (PLAN에 숫자가 없어 정한 값. 온도 적합 1칸 차이(3점)보다 작게 했다)
     static final double HEAT_SHORTS = 2;       // 폭염: 반바지 +2
     static final double HEAT_LINEN = 1;        // 폭염: 린넨 +1
     static final double HEAT_BRIGHT_TOP = 1;   // 폭염: 밝은 색 상의 +1
     static final double HEAT_DARK_TOP = -2;    // 폭염: 검정·네이비 상의 −2 (열 흡수)
-    static final double COLD_PRIORITY = 1;     // 한파: 롱패딩·발열 내의·기모 바지 +1
+    static final double COLD_PRIORITY = 1;     // 한파: 롱패딩·발열 내의·겨울 바지·하의 발열 내의 +1
 
     static final int RESULT_COUNT = 3;         // 1~3순위
 
@@ -82,11 +84,11 @@ public final class OutfitRecommender {
         }
     }
 
-    /** 목표 보온 */
+    /** 목표 보온 (상체만. 하의는 BottomGrade 범위로 따로 고른다) */
     public static class Targets {
-        /** 전체 목표 = W(활동 중 최저 체감) */
+        /** 상체 전체 목표 = 상체 W(활동 중 최저 체감) */
         public final int total;
-        /** 이너 목표 (상의 + 받쳐 입기 + 하의). 실내 규칙·아우터 부족분이 반영된 최종 값 */
+        /** 상체 이너 목표 (상의 + 받쳐 입기). 실내 규칙·아우터 부족분이 반영된 최종 값 */
         public final int inner;
         /** 아우터 목표 = 전체 − 원래 이너 목표. 0 이하면 아우터 없음 */
         public final int outer;
@@ -108,21 +110,28 @@ public final class OutfitRecommender {
         public final Garment top;
         public final Garment under;
         public final Garment bottom;
-        /** 이너 보온 = 상의 + 받쳐 입기(+1/+2) + 하의 */
+        /** 바지 안에 받쳐 입은 하의 발열 내의. 없으면 null */
+        public final Garment bottomUnder;
+        /** 상체 이너 보온 = 상의 + 받쳐 입기(+1/+2) */
         public final int innerWarmth;
-        /** 전체 보온 = 이너 + 아우터 + 중간 레이어 */
+        /** 상체 전체 보온 = 이너 + 아우터 + 중간 레이어 */
         public final int totalWarmth;
+        /** 하의 감점 (0이면 활동 중 체감이 그 바지의 적정 범위 안) */
+        public final double bottomPenalty;
         public final double score;
 
         Outfit(Garment outer, Garment mid, Garment top, Garment under, Garment bottom,
-               int innerWarmth, int totalWarmth, double score) {
+               Garment bottomUnder, int innerWarmth, int totalWarmth, double bottomPenalty,
+               double score) {
             this.outer = outer;
             this.mid = mid;
             this.top = top;
             this.under = under;
             this.bottom = bottom;
+            this.bottomUnder = bottomUnder;
             this.innerWarmth = innerWarmth;
             this.totalWarmth = totalWarmth;
+            this.bottomPenalty = bottomPenalty;
             this.score = score;
         }
 
@@ -131,12 +140,14 @@ public final class OutfitRecommender {
             if (outer != null) sum += outer.gauge;
             if (mid != null) sum += mid.gauge;
             if (under != null) sum += under.gauge;
+            if (bottomUnder != null) sum += bottomUnder.gauge;
             return sum;
         }
 
         /** 정렬이 늘 같은 결과가 나오도록 쓰는 고정 순서 (점수·게이지가 같을 때) */
         String key() {
-            return idOf(outer) + "/" + idOf(mid) + "/" + top.id + "/" + idOf(under) + "/" + bottom.id;
+            return idOf(outer) + "/" + idOf(mid) + "/" + top.id + "/" + idOf(under) + "/" + bottom.id
+                    + "/" + idOf(bottomUnder);
         }
 
         private static long idOf(Garment g) {
@@ -183,23 +194,22 @@ public final class OutfitRecommender {
     // ═════════════════════════════ 2단계: 목표 보온 ═════════════════════════════
 
     /**
-     * W(T): 체감온도별로 필요한 보온 합 (PLAN 4.1절 표). 체감온도는 반올림한 정수로 구간을 찾는다.
-     * 긴바지 보온이 2라서, 긴바지를 입는 구간(27° 이하)은 처음 표(청바지 1 기준)보다 1씩 크다.
-     * 28° 이상은 반팔 티 1 + 반바지 0 = 1 그대로.
+     * 상체 W(T): 체감온도별로 상체(상의·받쳐 입기·중간 레이어·아우터)에 필요한 보온 합 (PLAN 4.1절 표).
+     * 원래 옷차림표에서 하의 몫을 뺀 값이다. 체감온도는 반올림한 정수로 구간을 찾는다.
+     * 예) 12~16°: 자켓 2 + 긴팔 티 2 = 4
      */
-    public static int warmthNeeded(double feels) {
+    public static int upperWarmthNeeded(double feels) {
         long t = Math.round(feels);
-        if (t >= 28) return 1;
-        if (t >= 23) return 3;
-        if (t >= 20) return 4;
-        if (t >= 17) return 5;
-        if (t >= 12) return 6;
-        if (t >= 9) return 8;
-        if (t >= 5) return 9;
-        if (t >= 0) return 10;
-        if (t >= -5) return 11;
-        if (t >= -10) return 12;
-        return 13;
+        if (t >= 23) return 1;
+        if (t >= 20) return 2;
+        if (t >= 17) return 3;
+        if (t >= 12) return 4;
+        if (t >= 9) return 6;
+        if (t >= 5) return 7;
+        if (t >= 0) return 8;
+        if (t >= -5) return 9;
+        if (t >= -10) return 10;
+        return 11;
     }
 
     /**
@@ -221,12 +231,9 @@ public final class OutfitRecommender {
         boolean heat = Math.round(w.maxFeels) >= HEAT_MAX;
         boolean cold = Math.round(w.minFeels) <= COLD_MIN;
 
-        // ───── 2단계: 목표 보온 ─────
-        int total = warmthNeeded(w.minFeels);                       // 가장 추울 때 아우터까지 다 입은 상태
-        // 가장 따뜻할 때 아우터를 벗고 지낼 정도. 추운 날(발열 내의 기준과 같은 5° 미만)은
-        // 아우터가 다리를 거의 덮지 않으므로 하의 보온을 더 챙기도록 상한을 1 올린다.
-        int innerMax = minFeels < THERMAL_BELOW ? INNER_COLD_MAX : INNER_MAX;
-        int inner = Math.min(warmthNeeded(w.maxFeels), innerMax);
+        // ───── 2단계: 상체 목표 보온 (하의는 4단계에서 범위로 따로 본다) ─────
+        int total = upperWarmthNeeded(w.minFeels);                       // 가장 추울 때 아우터까지 다 입은 상태
+        int inner = Math.min(upperWarmthNeeded(w.maxFeels), INNER_MAX);  // 가장 따뜻할 때 아우터를 벗고 지낼 정도
         if (c.indoor && minFeels < INDOOR_COLD && inner > INNER_INDOOR_MAX) {
             inner = INNER_INDOOR_MAX; // 실내(20° 기준)에서는 아우터만 벗으면 되게 안을 가볍게
             notes.add("실내에 오래 있으니 안은 가볍게 입고, 실내에서는 아우터를 벗으세요.");
@@ -238,14 +245,17 @@ public final class OutfitRecommender {
                 g -> ClothingCatalog.TOP.equals(g.category()) && !g.subType.underOnly,
                 false, SLOT_TOP, relax);
         List<Garment> bottoms = pickWithRelax(closet,
-                g -> ClothingCatalog.BOTTOM.equals(g.category()),
+                g -> BottomGrade.isPants(g.subType), // 하의 발열 내의는 혼자 입지 않으니 뺀다
                 false, SLOT_BOTTOM, relax);
         addRelaxNote(notes, relax, SLOT_TOP, "상의");
         addRelaxNote(notes, relax, SLOT_BOTTOM, "하의");
 
         // 받쳐 입는 옷: 거의 안 보이므로 색과 상관없이 깨끗한 것 중 게이지 낮은 것 (세탁 필요는 제외)
-        List<Garment> tees = underPool(closet, false);
-        List<Garment> thermals = minFeels < THERMAL_BELOW ? underPool(closet, true) : new ArrayList<>();
+        boolean thermalDay = minFeels < THERMAL_BELOW;
+        List<Garment> tees = underPool(closet, ClothingCatalog.TOP, false);
+        List<Garment> thermals = thermalDay ? underPool(closet, ClothingCatalog.TOP, true) : new ArrayList<>();
+        List<Garment> bottomThermals = thermalDay
+                ? underPool(closet, ClothingCatalog.BOTTOM, true) : new ArrayList<>();
 
         // ───── 아우터·중간 레이어 ─────
         List<Garment> outers = new ArrayList<>();
@@ -274,7 +284,7 @@ public final class OutfitRecommender {
                     bestSingle = Math.max(bestSingle, g.warmth);
                 }
                 int best = Math.max(bestSingle, bestOuterWithMid(outers, mids));
-                // 아우터 + 중간 레이어를 합쳐도 모자라면, 남는 만큼 이너 목표를 올린다 (최대 9)
+                // 아우터 + 중간 레이어를 합쳐도 모자라면, 남는 만큼 상체 이너 목표를 올린다 (최대 6)
                 if (best < outerTarget) {
                     inner = Math.min(INNER_RAISED_MAX, inner + (outerTarget - best));
                     notes.add("맞는 아우터가 없어요: 필요한 아우터 보온은 " + outerTarget
@@ -305,6 +315,9 @@ public final class OutfitRecommender {
         }
         if (cold) {
             notes.add("한파: 노출 부위를 가리고 목도리·장갑·비니와 핫팩을 챙기세요.");
+            if (!hasBottomThermal(closet)) {
+                notes.add("하의 발열 내의가 있으면 더 따뜻해요.");
+            }
         }
 
         if (tops.isEmpty() || bottoms.isEmpty()) {
@@ -326,7 +339,11 @@ public final class OutfitRecommender {
                 for (Garment top : tops) {
                     for (Garment under : underOptions(top, tees, thermals, minFeels)) {
                         for (Garment bottom : bottoms) {
-                            all.add(score(outer, mid, top, under, bottom, targets, heat, cold));
+                            // 하의 칸 = 바지 × (발열 내의 없음 / 하의 발열 내의)
+                            for (Garment bottomUnder : bottomUnderOptions(bottomThermals)) {
+                                all.add(score(outer, mid, top, under, bottom, bottomUnder,
+                                        targets, w, heat, cold));
+                            }
                         }
                     }
                 }
@@ -402,13 +419,17 @@ public final class OutfitRecommender {
         return new ArrayList<>(byKind.values());
     }
 
-    /** 받쳐 입을 옷 후보: 깨끗하고 세탁 필요(100%)가 아닌 것, 게이지 낮은 순 */
-    private static List<Garment> underPool(List<Garment> closet, boolean thermal) {
+    /**
+     * 받쳐 입을 옷 후보: 깨끗하고 세탁 필요(100%)가 아닌 것, 게이지 낮은 순.
+     * @param category TOP이면 상의 안(티·발열 내의), BOTTOM이면 바지 안(하의 발열 내의)
+     * @param thermal  true면 받쳐 입기 전용(발열 내의)만, false면 혼자도 입는 티만
+     */
+    private static List<Garment> underPool(List<Garment> closet, String category, boolean thermal) {
         List<Garment> list = new ArrayList<>();
         for (Garment g : closet) {
-            boolean kind = thermal
+            boolean kind = category.equals(g.category()) && (thermal
                     ? g.subType.underOnly
-                    : g.subType.underLayer && !g.subType.underOnly;
+                    : g.subType.underLayer && !g.subType.underOnly);
             if (kind && g.state == Garment.State.CLEAN && g.gauge < Garment.GAUGE_FULL) {
                 list.add(g);
             }
@@ -429,6 +450,16 @@ public final class OutfitRecommender {
             }
         }
         return best;
+    }
+
+    /** 옷장에 하의 발열 내의가 한 벌이라도 있는지 (세탁 중이어도 "가지고는 있음") */
+    private static boolean hasBottomThermal(List<Garment> closet) {
+        for (Garment g : closet) {
+            if (ClothingCatalog.BOTTOM.equals(g.category()) && g.subType.underOnly) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean hasNonMidOuter(List<Garment> outers) {
@@ -514,13 +545,32 @@ public final class OutfitRecommender {
         return under.subType.underOnly ? UNDER_THERMAL : UNDER_TEE;
     }
 
+    /** 바지 안에 입을 것: 없음(null) + 하의 발열 내의 1벌(게이지 가장 낮은 것, 최저 5° 미만일 때만) */
+    private static List<Garment> bottomUnderOptions(List<Garment> bottomThermals) {
+        List<Garment> options = new ArrayList<>();
+        options.add(null);
+        if (!bottomThermals.isEmpty()) {
+            options.add(bottomThermals.get(0));
+        }
+        return options;
+    }
+
     private static Outfit score(Garment outer, Garment mid, Garment top, Garment under,
-                                Garment bottom, Targets t, boolean heat, boolean cold) {
-        int inner = top.warmth + underWarmthOf(under) + bottom.warmth;
+                                Garment bottom, Garment bottomUnder, Targets t,
+                                WeatherAnalyzer.Summary w, boolean heat, boolean cold) {
+        // 상체 보온 합 (하의는 넣지 않는다)
+        int inner = top.warmth + underWarmthOf(under);
         int total = inner + (outer != null ? outer.warmth : 0) + (mid != null ? mid.warmth : 0);
 
-        // 온도 적합 (×3): 이너와 전체가 목표에 얼마나 맞는지
-        double s = FIT_WEIGHT * (fitPenalty(inner, t.inner) + fitPenalty(total, t.total));
+        // 하의: 활동 중 최저·최고 체감이 그 바지(+내의)의 적정 범위에서 얼마나 벗어나는지
+        double bottomPenalty = BottomGrade.penalty(bottom.bottomGrade, bottomUnder != null,
+                w.minFeels, w.maxFeels);
+
+        // 온도 적합 (×3): 상체 이너·전체가 목표에 얼마나 맞는지 + 하의 감점
+        double s = FIT_WEIGHT * (fitPenalty(inner, t.inner) + fitPenalty(total, t.total)
+                - bottomPenalty);
+        // 하의 감점이 같으면 발열 내의 없이 입는 쪽 (감점 차이는 최소 1점이라 0.3은 동점일 때만 영향)
+        if (bottomUnder == null) s += NO_BOTTOM_THERMAL_BONUS;
 
         // 환기 중인 아우터는 감점
         if (outer != null && outer.state == Garment.State.AIRING) s += AIRING_PENALTY;
@@ -536,9 +586,11 @@ public final class OutfitRecommender {
         if (cold) {
             if (outer != null && "long_padding".equals(outer.subType.id)) s += COLD_PRIORITY;
             if (under != null && under.subType.underOnly) s += COLD_PRIORITY;
-            if ("fleece_pants".equals(bottom.subType.id)) s += COLD_PRIORITY;
+            if (bottom.bottomGrade == BottomGrade.WINTER) s += COLD_PRIORITY;
+            if (bottomUnder != null) s += COLD_PRIORITY;
         }
-        return new Outfit(outer, mid, top, under, bottom, inner, total, s);
+        // 하의 발열 내의는 겉으로 안 보이므로 색 점수(7단계)에는 넣지 않는다.
+        return new Outfit(outer, mid, top, under, bottom, bottomUnder, inner, total, bottomPenalty, s);
     }
 
     /** 폭염에 가산하는 밝은 색 */

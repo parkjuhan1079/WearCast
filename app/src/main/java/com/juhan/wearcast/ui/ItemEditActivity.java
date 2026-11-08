@@ -22,6 +22,7 @@ import com.juhan.wearcast.R;
 import com.juhan.wearcast.data.db.ClothingItem;
 import com.juhan.wearcast.data.db.WearRecord;
 import com.juhan.wearcast.databinding.ActivityItemEditBinding;
+import com.juhan.wearcast.domain.BottomGrade;
 import com.juhan.wearcast.domain.ClothingCatalog;
 
 import java.time.LocalDate;
@@ -188,11 +189,20 @@ public class ItemEditActivity extends AppCompatActivity {
         appendLine(info, R.string.item_field_subtype, subType != null ? subType.name : item.subType);
         appendLine(info, R.string.item_field_color, color != null ? color.name : item.color);
         appendLine(info, R.string.item_field_material, material != null ? material.name : item.material);
-        if (subType != null && ClothingPickers.hasWarmth(subType)) {
+        if (subType != null && ClothingCatalog.usesThickness(subType)) {
             appendLine(info, R.string.item_field_thickness,
-                    ClothingPickers.thicknessLabel(this, item.warmthAdj));
+                    ClothingPickers.thicknessLabel(this, subType, item.warmthAdj));
+        }
+        if (subType != null && ClothingCatalog.usesWarmth(subType)) {
             appendLine(info, R.string.item_field_warmth,
                     String.valueOf(ClothingCatalog.warmth(subType, item.warmthAdj)));
+        } else if (subType != null && BottomGrade.isPants(subType)) {
+            // 바지는 보온 지수 대신 등급과 적정 체감 범위 (종류·소재·두께로 계산)
+            int grade = BottomGrade.of(subType, item.material, item.warmthAdj);
+            appendLine(info, R.string.item_field_grade, BottomGrade.name(grade));
+            appendLine(info, R.string.item_field_range, BottomGrade.rangeText(grade));
+        }
+        if (subType != null && (ClothingCatalog.usesThickness(subType) || subType.underOnly)) {
             appendLine(info, R.string.item_field_traits, traitsText(subType));
         }
         if (item.memo != null) {
@@ -258,9 +268,14 @@ public class ItemEditActivity extends AppCompatActivity {
             ClothingPickers.pickSubType(this, catalog, categoryId, subType -> {
                 viewModel.setSubType(catalog, subType);
                 showForm();
+                // 하의 발열 내의처럼 기본 색이 있는 옷은 색이 이미 들어가 있으므로 창을 띄우지 않는다
+                // (색 칸을 눌러 바꿀 수는 있다).
+                if (viewModel.colorId != null) {
+                    return;
+                }
                 // 색을 고르면 이어서 두께 (신발·액세서리는 두께 없음)
                 pickColor(() -> {
-                    if (ClothingPickers.hasWarmth(subType)) {
+                    if (ClothingCatalog.usesThickness(subType)) {
                         ClothingPickers.pickThickness(this, subType, adj -> {
                             viewModel.setThickness(adj);
                             showForm();
@@ -417,14 +432,22 @@ public class ItemEditActivity extends AppCompatActivity {
             binding.washHint.setText(R.string.item_wash_auto);
         }
 
-        // 두께: 신발·액세서리는 보온 계산에서 빠지므로 숨긴다.
-        boolean showThickness = subType != null && ClothingPickers.hasWarmth(subType);
+        // 두께: 신발·액세서리·하의 발열 내의는 숨긴다.
+        // 아래 안내: 상체 옷은 "보온 지수 N", 바지는 "사계절 긴바지 · 적정 체감 6° ~ 25°"
+        boolean showThickness = subType != null && ClothingCatalog.usesThickness(subType);
         binding.thicknessRow.setVisibility(showThickness ? View.VISIBLE : View.GONE);
         binding.warmthHint.setVisibility(showThickness ? View.VISIBLE : View.GONE);
         if (showThickness) {
-            binding.thicknessButton.setText(ClothingPickers.thicknessLabel(this, viewModel.warmthAdj));
-            binding.warmthHint.setText(getString(R.string.item_warmth_hint,
-                    ClothingCatalog.warmth(subType, viewModel.warmthAdj)));
+            binding.thicknessButton.setText(
+                    ClothingPickers.thicknessLabel(this, subType, viewModel.warmthAdj));
+            if (BottomGrade.isPants(subType)) {
+                int grade = BottomGrade.of(subType, viewModel.materialId, viewModel.warmthAdj);
+                binding.warmthHint.setText(getString(R.string.item_grade_hint,
+                        BottomGrade.name(grade), BottomGrade.rangeText(grade)));
+            } else {
+                binding.warmthHint.setText(getString(R.string.item_warmth_hint,
+                        ClothingCatalog.warmth(subType, viewModel.warmthAdj)));
+            }
         }
 
         // 수량은 새로 등록할 때만 (이미 있는 옷은 한 벌씩 따로 저장되어 있다)

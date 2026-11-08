@@ -75,7 +75,7 @@ public class ClothingCatalog {
         public String id;
         public String name;
         public String category;
-        /** 보온 지수 (PLAN 4.2절) */
+        /** 보온 지수 (PLAN 4.2절). 아우터·상의만 쓴다. 하의는 BottomGrade 범위로 고르므로 JSON에 없다(0). */
         public int warmth;
         /** 바람을 막아 주는 아우터 */
         public boolean windproof;
@@ -87,6 +87,8 @@ public class ClothingCatalog {
         public boolean underOnly;
         /** 이 옷 안에 받쳐 입는 규칙: ALWAYS / WHEN_COLD / NEVER */
         public String layerUnder;
+        /** 색을 안 골라도 되는 옷의 기본 색 (하의 발열 내의 → 검정). 없으면 null = 색을 꼭 고른다 */
+        public String defaultColor;
         /** 기본 보관법 */
         public String storage;
         public List<Material> materials;
@@ -203,8 +205,12 @@ public class ClothingCatalog {
     /**
      * 실제 보온 지수 = 세부 종류의 보온 지수 + 두께 조정값(얇음 −1 / 보통 0 / 두꺼움 +1).
      * 0보다 작아지지는 않는다. (PLAN 4.2절)
+     * 하의·신발·액세서리는 보온 합에 넣지 않으므로 늘 0.
      */
     public static int warmth(SubType subType, int warmthAdj) {
+        if (!usesWarmth(subType)) {
+            return 0;
+        }
         return Math.max(0, subType.warmth + clampWarmthAdj(warmthAdj));
     }
 
@@ -315,8 +321,16 @@ public class ClothingCatalog {
         return thicknessPrefix(warmthAdj) + base;
     }
 
-    /** 두께(보온)를 고르는 옷인지. 신발·액세서리는 보온 계산에서 빠지므로 두께도 없다. */
+    /**
+     * 두께를 고르는 옷인지. 아우터·상의는 보온 지수 ±1, 하의는 등급(BottomGrade)이 바뀐다.
+     * 신발·액세서리와 하의 발열 내의(바지 범위를 6° 내리기만 함)는 두께가 없다.
+     */
     public static boolean usesThickness(SubType subType) {
-        return !SHOES.equals(subType.category) && !ACC.equals(subType.category);
+        return usesWarmth(subType) || BottomGrade.isPants(subType);
+    }
+
+    /** 보온 지수를 더하는 옷인지: 아우터·상의(상체)만. 하의는 등급의 적정 체감 범위로 고른다. */
+    public static boolean usesWarmth(SubType subType) {
+        return OUTER.equals(subType.category) || TOP.equals(subType.category);
     }
 }

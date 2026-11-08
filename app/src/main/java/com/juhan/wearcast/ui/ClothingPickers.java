@@ -8,6 +8,7 @@ import android.text.style.ForegroundColorSpan;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.juhan.wearcast.R;
+import com.juhan.wearcast.domain.BottomGrade;
 import com.juhan.wearcast.domain.ClothingCatalog;
 
 import java.util.List;
@@ -44,16 +45,22 @@ public final class ClothingPickers {
                 .show();
     }
 
-    /** 세부 종류 고르기 (예: 상의 → 반팔 티, 긴팔 티 …). 보온 지수도 함께 보여준다. */
+    /** 세부 종류 고르기 (예: 상의 → 반팔 티, 긴팔 티 …). 상체 옷은 보온 지수, 바지는 기본 등급도 함께 보여준다. */
     public static void pickSubType(Context context, ClothingCatalog catalog, String categoryId,
                                    OnPicked<ClothingCatalog.SubType> onPicked, Runnable onCancel) {
         List<ClothingCatalog.SubType> subTypes = catalog.subTypesOf(categoryId);
         String[] labels = new String[subTypes.size()];
         for (int i = 0; i < labels.length; i++) {
             ClothingCatalog.SubType s = subTypes.get(i);
-            labels[i] = hasWarmth(s)
-                    ? context.getString(R.string.picker_subtype_with_warmth, s.name, s.warmth)
-                    : s.name;
+            if (ClothingCatalog.usesWarmth(s)) {
+                labels[i] = context.getString(R.string.picker_subtype_with_warmth, s.name, s.warmth);
+            } else if (BottomGrade.isPants(s)) {
+                int grade = BottomGrade.of(s, s.defaultMaterial().id, ClothingCatalog.NORMAL);
+                labels[i] = context.getString(R.string.picker_subtype_with_grade, s.name,
+                        BottomGrade.shortName(grade), BottomGrade.rangeText(grade));
+            } else {
+                labels[i] = s.name;
+            }
         }
         new MaterialAlertDialogBuilder(context)
                 .setTitle(catalog.categoryName(categoryId))
@@ -115,15 +122,15 @@ public final class ClothingPickers {
     }
 
     /**
-     * 두께 고르기: 얇음 / 보통 / 두꺼움 (기모·두꺼운 소재).
-     * 고른 값은 보온 조정값 −1 / 0 / +1 로 돌려준다.
+     * 두께 고르기: 얇음 / 보통 / 두꺼움 (상체: 기모·두꺼운 소재, 하의: 기모·코듀로이·두꺼운 울).
+     * 고른 값은 −1 / 0 / +1 로 돌려준다. 상체 옷은 보온 지수 ±1, 바지는 등급이 바뀐다.
      */
     public static void pickThickness(Context context, ClothingCatalog.SubType subType,
                                      OnPicked<Integer> onPicked, Runnable onCancel) {
         final int[] values = {ClothingCatalog.THIN, ClothingCatalog.NORMAL, ClothingCatalog.THICK};
         String[] labels = new String[values.length];
         for (int i = 0; i < values.length; i++) {
-            labels[i] = thicknessLabel(context, values[i]);
+            labels[i] = thicknessLabel(context, subType, values[i]);
         }
         new MaterialAlertDialogBuilder(context)
                 .setTitle(context.getString(R.string.picker_thickness_title, subType.name))
@@ -132,17 +139,16 @@ public final class ClothingPickers {
                 .show();
     }
 
-    /** "얇음", "보통", "두꺼움 (기모·두꺼운 소재)" */
-    public static String thicknessLabel(Context context, int warmthAdj) {
+    /** "얇음", "보통", "두꺼움 (기모·두꺼운 소재)". 하의면 "두꺼움 (기모·코듀로이·두꺼운 울)" */
+    public static String thicknessLabel(Context context, ClothingCatalog.SubType subType,
+                                        int warmthAdj) {
         int adj = ClothingCatalog.clampWarmthAdj(warmthAdj);
         if (adj == ClothingCatalog.THIN) return context.getString(R.string.thickness_thin);
-        if (adj == ClothingCatalog.THICK) return context.getString(R.string.thickness_thick_with_hint);
+        if (adj == ClothingCatalog.THICK) {
+            return context.getString(BottomGrade.isPants(subType)
+                    ? R.string.thickness_thick_bottom : R.string.thickness_thick_with_hint);
+        }
         return context.getString(R.string.thickness_normal);
-    }
-
-    /** 보온 계산에 쓰는 옷인지 (신발·액세서리는 보온 계산 제외 → 두께도 고르지 않는다) */
-    public static boolean hasWarmth(ClothingCatalog.SubType subType) {
-        return ClothingCatalog.usesThickness(subType);
     }
 
     private static void runIfNotNull(Runnable runnable) {

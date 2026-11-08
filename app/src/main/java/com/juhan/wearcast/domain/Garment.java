@@ -26,8 +26,10 @@ public class Garment {
     public final String material;
     /** 두께: 얇음 −1 / 보통 0 / 두꺼움 +1 (이름에 "두꺼운" 등을 붙일 때 쓴다) */
     public final int warmthAdj;
-    /** 실제 보온 지수 = 세부 종류 보온 지수 + 두께 조정값 */
+    /** 실제 보온 지수 = 세부 종류 보온 지수 + 두께 조정값 (상체 옷만. 하의는 0) */
     public final int warmth;
+    /** 하의 등급 1~5 (BottomGrade). 하의가 아니면 0. 저장하지 않고 종류·소재·두께로 계산한다. */
+    public final int bottomGrade;
     /** 세탁 게이지 0~100+ (%) */
     public final int gauge;
     public final State state;
@@ -40,6 +42,7 @@ public class Garment {
         this.material = material;
         this.warmthAdj = ClothingCatalog.clampWarmthAdj(warmthAdj);
         this.warmth = ClothingCatalog.warmth(subType, warmthAdj);
+        this.bottomGrade = BottomGrade.of(subType, material, warmthAdj);
         this.gauge = gauge;
         this.state = state;
     }
@@ -48,9 +51,9 @@ public class Garment {
         return subType.category;
     }
 
-    /** 같은 종류·색·소재·보온이면 입었을 때 차이가 없는 "같은 옷"이다. */
+    /** 같은 종류·색·소재·두께면 입었을 때 차이가 없는 "같은 옷"이다. */
     String sameKindKey() {
-        return subType.id + "|" + color + "|" + material + "|" + warmth;
+        return subType.id + "|" + color + "|" + material + "|" + warmthAdj;
     }
 
     @Override

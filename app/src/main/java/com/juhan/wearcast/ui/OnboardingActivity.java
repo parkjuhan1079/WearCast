@@ -239,8 +239,8 @@ public class OnboardingActivity extends AppCompatActivity implements OnboardingC
     private void pickThickness(int position) {
         ClosetDraft row = viewModel.getRows().get(position);
         ClothingCatalog.SubType subType = catalog.subType(row.subTypeId);
-        if (!ClothingPickers.hasWarmth(subType)) {
-            return; // 신발·액세서리는 두께 없음
+        if (!ClothingCatalog.usesThickness(subType)) {
+            return; // 신발·액세서리·하의 발열 내의는 두께 없음
         }
         ClothingPickers.pickThickness(this, subType, adj -> {
             row.warmthAdj = adj;
@@ -280,6 +280,9 @@ public class OnboardingActivity extends AppCompatActivity implements OnboardingC
                     adapter.notifyItemInserted(position);
                     binding.closetList.scrollToPosition(position);
                     updateSummary();
+                    if (subType.defaultColor != null) {
+                        return; // 색이 이미 정해진 옷(하의 발열 내의)은 색·두께 창 없이 끝
+                    }
                     pickColor(position, () -> pickThickness(position));
                 }, null), null);
     }

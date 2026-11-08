@@ -206,17 +206,18 @@
     },
 
     {
-      "id": "shorts", "name": "반바지", "category": "BOTTOM", "warmth": 0,
+      "id": "shorts", "name": "반바지", "category": "BOTTOM",
       "windproof": false, "midLayer": false, "underLayer": false, "underOnly": false, "layerUnder": "NEVER",
       "storage": "서랍",
       "materials": [
         { "id": "cotton", "name": "면", "wearLimit": 2, "washMethod": "MACHINE", "washNote": "세탁기" },
         { "id": "linen", "name": "린넨", "wearLimit": 2, "washMethod": "MACHINE", "washNote": "세탁기 약하게, 그늘에서 말리기" },
+        { "id": "nylon", "name": "나일론", "wearLimit": 2, "washMethod": "MACHINE", "washNote": "세탁기 약하게" },
         { "id": "polyester", "name": "폴리에스터", "wearLimit": 2, "washMethod": "MACHINE", "washNote": "세탁기" }
       ]
     },
     {
-      "id": "cotton_pants", "name": "면바지", "category": "BOTTOM", "warmth": 2,
+      "id": "cotton_pants", "name": "면바지", "category": "BOTTOM",
       "windproof": false, "midLayer": false, "underLayer": false, "underOnly": false, "layerUnder": "NEVER",
       "storage": "바지걸이",
       "materials": [
@@ -225,7 +226,7 @@
       ]
     },
     {
-      "id": "jeans", "name": "청바지", "category": "BOTTOM", "warmth": 2,
+      "id": "jeans", "name": "청바지", "category": "BOTTOM",
       "windproof": false, "midLayer": false, "underLayer": false, "underOnly": false, "layerUnder": "NEVER",
       "storage": "접거나 걸기",
       "materials": [
@@ -233,7 +234,7 @@
       ]
     },
     {
-      "id": "slacks", "name": "슬랙스", "category": "BOTTOM", "warmth": 2,
+      "id": "slacks", "name": "슬랙스", "category": "BOTTOM",
       "windproof": false, "midLayer": false, "underLayer": false, "underOnly": false, "layerUnder": "NEVER",
       "storage": "바지걸이",
       "materials": [
@@ -242,12 +243,29 @@
       ]
     },
     {
-      "id": "fleece_pants", "name": "기모 바지", "category": "BOTTOM", "warmth": 3,
+      "id": "sweatpants", "name": "조거·스웨트 팬츠", "category": "BOTTOM",
+      "windproof": false, "midLayer": false, "underLayer": false, "underOnly": false, "layerUnder": "NEVER",
+      "storage": "서랍",
+      "materials": [
+        { "id": "cotton", "name": "면", "wearLimit": 3, "washMethod": "MACHINE", "washNote": "뒤집어서 세탁기" },
+        { "id": "polyester", "name": "폴리에스터", "wearLimit": 3, "washMethod": "MACHINE", "washNote": "세탁기" }
+      ]
+    },
+    {
+      "id": "fleece_pants", "name": "기모 바지", "category": "BOTTOM",
       "windproof": false, "midLayer": false, "underLayer": false, "underOnly": false, "layerUnder": "NEVER",
       "storage": "바지걸이",
       "materials": [
         { "id": "cotton", "name": "면", "wearLimit": 3, "washMethod": "MACHINE", "washNote": "뒤집어서 세탁기" },
         { "id": "polyester", "name": "폴리에스터", "wearLimit": 3, "washMethod": "MACHINE", "washNote": "뒤집어서 세탁기" }
+      ]
+    },
+    {
+      "id": "bottom_thermal", "name": "발열 내의(하의)", "category": "BOTTOM", "defaultColor": "black",
+      "windproof": false, "midLayer": false, "underLayer": true, "underOnly": true, "layerUnder": "NEVER",
+      "storage": "서랍",
+      "materials": [
+        { "id": "polyester_rayon", "name": "폴리에스터·레이온", "wearLimit": 1, "washMethod": "MACHINE", "washNote": "세탁망에 넣고 세탁기, 건조기 X" }
       ]
     },
 

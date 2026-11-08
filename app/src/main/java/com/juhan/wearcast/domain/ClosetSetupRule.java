@@ -19,7 +19,7 @@ public final class ClosetSetupRule {
     }
 
     public static boolean countsAsBottom(ClothingCatalog.SubType subType) {
-        return ClothingCatalog.BOTTOM.equals(subType.category);
+        return BottomGrade.isPants(subType); // 하의 발열 내의는 혼자 못 입으니 빼고 센다
     }
 
     public static boolean isEnough(int tops, int bottoms) {

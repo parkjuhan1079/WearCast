@@ -147,6 +147,9 @@ public class ItemEditViewModel extends AndroidViewModel {
         categoryId = subType.category;
         subTypeId = subType.id;
         warmthAdj = 0;
+        if (subType.defaultColor != null) {
+            colorId = subType.defaultColor; // 하의 발열 내의: 색을 안 골라도 검정으로
+        }
         setMaterial(catalog, subType.defaultMaterial());
     }
 

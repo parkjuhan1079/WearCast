@@ -43,6 +43,12 @@ public class OutfitRecommenderTest {
         return g(subType, color, material, 0, Garment.State.CLEAN);
     }
 
+    /** 두께(얇음·보통·두꺼움)를 정한 옷 */
+    private static Garment g(String subType, String color, String material, int warmthAdj) {
+        return new Garment(nextId++, catalog.subType(subType), color, material, warmthAdj, 0,
+                Garment.State.CLEAN);
+    }
+
     private static Garment g(String subType, String color, String material, int gauge,
                              Garment.State state) {
         return new Garment(nextId++, catalog.subType(subType), color, material, 0, gauge, state);
@@ -95,45 +101,42 @@ public class OutfitRecommenderTest {
     // ───────────── W(T) 표 ─────────────
 
     @Test
-    public void W표_구간_경계() {
-        // 28° 이상은 반팔 티 1 + 반바지 0 = 1 그대로, 긴바지를 입는 27° 이하는 처음 표보다 +1
-        assertEquals(1, OutfitRecommender.warmthNeeded(28));
-        assertEquals(3, OutfitRecommender.warmthNeeded(27));
-        assertEquals(3, OutfitRecommender.warmthNeeded(23));
-        assertEquals(4, OutfitRecommender.warmthNeeded(22));
-        assertEquals(4, OutfitRecommender.warmthNeeded(20));
-        assertEquals(5, OutfitRecommender.warmthNeeded(19));
-        assertEquals(5, OutfitRecommender.warmthNeeded(17));
-        assertEquals(6, OutfitRecommender.warmthNeeded(16));
-        assertEquals(6, OutfitRecommender.warmthNeeded(12));
-        assertEquals(8, OutfitRecommender.warmthNeeded(11));
-        assertEquals(8, OutfitRecommender.warmthNeeded(9));
-        assertEquals(9, OutfitRecommender.warmthNeeded(8));
-        assertEquals(9, OutfitRecommender.warmthNeeded(5));
-        assertEquals(10, OutfitRecommender.warmthNeeded(4));
-        assertEquals(10, OutfitRecommender.warmthNeeded(0));
-        assertEquals(11, OutfitRecommender.warmthNeeded(-1));
-        assertEquals(11, OutfitRecommender.warmthNeeded(-5));
-        assertEquals(12, OutfitRecommender.warmthNeeded(-6));
-        assertEquals(12, OutfitRecommender.warmthNeeded(-10));
-        assertEquals(13, OutfitRecommender.warmthNeeded(-11));
+    public void 상체_W표_구간_경계() {
+        // 원래 옷차림표에서 하의 몫을 뺀 값
+        assertEquals(1, OutfitRecommender.upperWarmthNeeded(28));
+        assertEquals(1, OutfitRecommender.upperWarmthNeeded(23));
+        assertEquals(2, OutfitRecommender.upperWarmthNeeded(22));
+        assertEquals(2, OutfitRecommender.upperWarmthNeeded(20));
+        assertEquals(3, OutfitRecommender.upperWarmthNeeded(19));
+        assertEquals(3, OutfitRecommender.upperWarmthNeeded(17));
+        assertEquals(4, OutfitRecommender.upperWarmthNeeded(16));
+        assertEquals(4, OutfitRecommender.upperWarmthNeeded(12));
+        assertEquals(6, OutfitRecommender.upperWarmthNeeded(11));
+        assertEquals(6, OutfitRecommender.upperWarmthNeeded(9));
+        assertEquals(7, OutfitRecommender.upperWarmthNeeded(8));
+        assertEquals(7, OutfitRecommender.upperWarmthNeeded(5));
+        assertEquals(8, OutfitRecommender.upperWarmthNeeded(4));
+        assertEquals(8, OutfitRecommender.upperWarmthNeeded(0));
+        assertEquals(9, OutfitRecommender.upperWarmthNeeded(-1));
+        assertEquals(9, OutfitRecommender.upperWarmthNeeded(-5));
+        assertEquals(10, OutfitRecommender.upperWarmthNeeded(-6));
+        assertEquals(10, OutfitRecommender.upperWarmthNeeded(-10));
+        assertEquals(11, OutfitRecommender.upperWarmthNeeded(-11));
     }
 
     @Test
     public void W표는_반올림한_정수로_찾는다() {
-        assertEquals(6, OutfitRecommender.warmthNeeded(11.6)); // 12로 반올림
-        assertEquals(8, OutfitRecommender.warmthNeeded(11.4)); // 11
+        assertEquals(4, OutfitRecommender.upperWarmthNeeded(11.6)); // 12로 반올림
+        assertEquals(6, OutfitRecommender.upperWarmthNeeded(11.4)); // 11
     }
 
     @Test
-    public void 표의_대표_옷차림이_W와_맞는다() {
-        // 12~16°: 자켓 2 + 긴팔 티 2 + 청바지 2 = 6
-        int outfit = catalog.subType("jacket").warmth + catalog.subType("long_tee").warmth
-                + catalog.subType("jeans").warmth;
-        assertEquals(OutfitRecommender.warmthNeeded(14), outfit);
-        // 28° 이상: 반팔 티 1 + 반바지 0 = 1
-        assertEquals(OutfitRecommender.warmthNeeded(30),
-                catalog.subType("short_tee").warmth + catalog.subType("shorts").warmth);
+    public void 표의_대표_옷차림이_상체_W와_맞는다() {
+        // 12~16°: 자켓 2 + 긴팔 티 2 = 4 (청바지는 보온 합에 넣지 않는다)
+        int outfit = catalog.subType("jacket").warmth + catalog.subType("long_tee").warmth;
+        assertEquals(OutfitRecommender.upperWarmthNeeded(14), outfit);
+        // 23° 이상: 반팔 티 1
+        assertEquals(OutfitRecommender.upperWarmthNeeded(30), catalog.subType("short_tee").warmth);
     }
 
     // ───────────── 요청한 테스트 6가지 ─────────────
@@ -166,7 +169,7 @@ public class OutfitRecommenderTest {
 
     @Test
     public void 기온_차_8도_이상이면_중간_레이어() {
-        // 최저 8° → W 9, 최고 17° → W 5 : 이너 5, 아우터 4, 기온 차 9°
+        // 최저 8° → 상체 W 7, 최고 17° → W 3 : 이너 3, 아우터 4, 기온 차 9°
         WeatherAnalyzer.Summary s = summary(9, 8, 12, 14, 15, 17, 18, 12);
         OutfitRecommender.Result r = OutfitRecommender.recommend(basicCloset(), cond(s, 9, false));
         OutfitRecommender.Outfit best = r.best();
@@ -178,7 +181,7 @@ public class OutfitRecommenderTest {
 
     @Test
     public void 기온_차가_작으면_중간_레이어_없음() {
-        // 12~15° (기온 차 3°): W 6 / 6 → 아우터 0
+        // 12~15° (기온 차 3°): 상체 W 4 / 4 → 아우터 0
         WeatherAnalyzer.Summary s = summary(9, 12, 12, 15, 15, 15, 18, 13);
         OutfitRecommender.Result r = OutfitRecommender.recommend(basicCloset(), cond(s, 9, false));
         assertNull(r.best().mid);
@@ -186,7 +189,7 @@ public class OutfitRecommenderTest {
 
     @Test
     public void 니트는_항상_받쳐_입는다() {
-        // 13~15°: 이너 목표 6. 니트 3 + 티 1 + 청바지 2 = 6
+        // 13~15°: 상체 이너 목표 4. 니트 3 + 티 1 = 4
         WeatherAnalyzer.Summary s = summary(9, 13, 12, 15, 15, 15, 18, 14);
         List<Garment> closet = Arrays.asList(
                 g("knit", "black", "cotton_acrylic"),
@@ -219,8 +222,8 @@ public class OutfitRecommenderTest {
 
     @Test
     public void 영하_10도_실내에_오래_있으면_이너를_보충한다() {
-        // 최저 −10° → 전체 12, 최고 −8° → 이너 7(5° 미만 상한) → 실내라서 4. 아우터 목표 8.
-        // 가진 아우터는 코트 4 + 가디건 1 = 5 → 모자란 3을 이너로 넘겨 이너 목표 7.
+        // 최저 −10° → 상체 전체 10, 최고 −8° → 이너 4(최대 4) → 실내라서 2. 아우터 목표 8.
+        // 가진 아우터는 코트 4 + 가디건 1 = 5 → 모자란 3을 이너로 넘겨 상체 이너 목표 5.
         WeatherAnalyzer.Summary s = summary(9, -10, 12, -8, 15, -8, 18, -10);
         List<Garment> closet = Arrays.asList(
                 g("coat", "black", "wool"),
@@ -233,21 +236,23 @@ public class OutfitRecommenderTest {
                 g("fleece_pants", "black", "cotton"));
         OutfitRecommender.Result r = OutfitRecommender.recommend(closet, cond(s, 9, true));
 
-        assertEquals(12, r.targets.total);
-        assertEquals(7, r.targets.inner);
+        assertEquals(10, r.targets.total);
+        assertEquals(5, r.targets.inner);
         assertEquals(3, r.targets.innerRaised);
         OutfitRecommender.Outfit best = r.best();
-        assertEquals(7, best.innerWarmth); // 긴팔 티 2 + 발열 내의 +2 + 기모 바지 3
-        assertEquals(12, best.totalWarmth); // + 코트 4 + 가디건 1
+        assertEquals(5, best.innerWarmth); // 니트 3 + 발열 내의 +2
+        assertEquals(10, best.totalWarmth); // + 코트 4 + 가디건 1
         assertEquals("thermal", best.under.subType.id); // 한파: 발열 내의 우선
-        assertEquals("fleece_pants", best.bottom.subType.id); // 한파: 기모 바지 우선
+        assertEquals("fleece_pants", best.bottom.subType.id); // 한파: 겨울 바지 (−10~14°)
         assertTrue(hasNote(r, "맞는 아우터가 없어요"));
+        assertTrue(hasNote(r, "하의 발열 내의가 있으면")); // 옷장에 하의 발열 내의가 없다
     }
 
+    // ───────────── 하의: 등급별 적정 체감 범위 ─────────────
+
     @Test
-    public void 체감_3도면_이너_상한이_7이라_기모_바지를_고른다() {
-        // 3° 종일: 전체 W(3) = 10. 5° 미만이라 이너 상한 6 → 7, 아우터 목표 3
-        // 긴팔 티 2 + 발열 내의 +2 + 청바지 2 = 6은 1 모자라고, 기모 바지 3이면 7로 딱 맞다.
+    public void 체감_3도면_청바지보다_기모_바지() {
+        // 청바지(사계절 6~25°)는 3° → (6−3)÷3×1.5 = 1.5 감점, 기모 바지(겨울 −10~14°)는 0
         WeatherAnalyzer.Summary s = summary(9, 3, 12, 3, 15, 3, 18, 3);
         List<Garment> closet = Arrays.asList(
                 g("coat", "black", "wool"),
@@ -258,11 +263,73 @@ public class OutfitRecommenderTest {
                 g("fleece_pants", "black", "cotton"));
         OutfitRecommender.Result r = OutfitRecommender.recommend(closet, cond(s, 9, false));
 
-        assertEquals(10, r.targets.total); // 전체 목표는 그대로
-        assertEquals(7, r.targets.inner);
+        assertEquals(8, r.targets.total); // 상체 W(3)
+        assertEquals(4, r.targets.inner);
         OutfitRecommender.Outfit best = r.best();
         assertEquals("fleece_pants", best.bottom.subType.id);
-        assertEquals(7, best.innerWarmth);
+        assertEquals(0, best.bottomPenalty, 0.001);
+        assertEquals(4, best.innerWarmth); // 긴팔 티 2 + 발열 내의 +2 (하의는 합에 안 들어감)
+    }
+
+    @Test
+    public void 체감_33도면_얇은_반바지() {
+        // 얇은 반바지(25° 이상) 0 / 두꺼운 반바지(반바지 23~30°) 34° → 4÷3 / 청바지 → 9÷3
+        WeatherAnalyzer.Summary s = summary(9, 30, 12, 33, 15, 34, 18, 31);
+        Garment thin = g("shorts", "beige", "cotton", ClothingCatalog.THIN);
+        Garment thick = g("shorts", "black", "cotton", ClothingCatalog.THICK);
+        List<Garment> closet = Arrays.asList(thin, thick,
+                g("short_tee", "white", "cotton"),
+                g("jeans", "light_denim", "denim"));
+        OutfitRecommender.Result r = OutfitRecommender.recommend(closet, cond(s, 9, false));
+        assertEquals(thin.id, r.best().bottom.id);
+    }
+
+    @Test
+    public void 체감_3도_청바지뿐이면_하의_발열_내의를_받쳐_입는다() {
+        // 청바지 + 내의 → 범위 0~19°라 3°에서 감점 0
+        WeatherAnalyzer.Summary s = summary(9, 3, 12, 3, 15, 3, 18, 3);
+        List<Garment> closet = Arrays.asList(
+                g("coat", "black", "wool"),
+                g("long_tee", "white", "cotton"),
+                g("jeans", "light_denim", "denim"),
+                g("bottom_thermal", "black", "polyester_rayon"));
+        OutfitRecommender.Result r = OutfitRecommender.recommend(closet, cond(s, 9, false));
+        OutfitRecommender.Outfit best = r.best();
+        assertEquals("jeans", best.bottom.subType.id);
+        assertNotNull(best.bottomUnder);
+        assertEquals("bottom_thermal", best.bottomUnder.subType.id);
+        assertEquals(0, best.bottomPenalty, 0.001);
+    }
+
+    @Test
+    public void 최저_3도_최고_10도면_기모_바지에_내의는_안_입는다() {
+        // 기모 바지만 −10~14° → 감점 0 / + 내의 −16~8° → 10°는 2° 넘쳐서 더움 감점
+        WeatherAnalyzer.Summary s = summary(9, 3, 12, 8, 15, 10, 18, 6);
+        List<Garment> closet = Arrays.asList(
+                g("coat", "black", "wool"),
+                g("long_tee", "white", "cotton"),
+                g("fleece_pants", "black", "cotton"),
+                g("bottom_thermal", "black", "polyester_rayon"));
+        OutfitRecommender.Result r = OutfitRecommender.recommend(closet, cond(s, 9, false));
+        assertEquals("fleece_pants", r.best().bottom.subType.id);
+        assertNull(r.best().bottomUnder);
+        for (OutfitRecommender.Outfit o : r.outfits) {
+            if (o.bottomUnder != null) {
+                assertTrue(o.bottomPenalty > 0); // 내의를 입은 조합은 더움 감점이 있다
+            }
+        }
+    }
+
+    @Test
+    public void 체감_26도에_청바지뿐이면_청바지에_더움_감점() {
+        // 청바지(사계절 6~25°) → 26°는 1° 넘침 → 1÷3
+        WeatherAnalyzer.Summary s = summary(9, 24, 12, 25, 15, 26, 18, 25);
+        List<Garment> closet = Arrays.asList(
+                g("short_tee", "white", "cotton"),
+                g("jeans", "light_denim", "denim"));
+        OutfitRecommender.Result r = OutfitRecommender.recommend(closet, cond(s, 9, false));
+        assertEquals("jeans", r.best().bottom.subType.id);
+        assertEquals(1.0 / 3, r.best().bottomPenalty, 0.001);
     }
 
     @Test
@@ -287,7 +354,7 @@ public class OutfitRecommenderTest {
 
     @Test
     public void 맞는_아우터가_없으면_안내() {
-        // −5° 종일: 전체 11, 이너 7(5° 미만이라 상한 7), 아우터 4. 아우터는 가디건(1)뿐
+        // −5° 종일: 상체 전체 9, 이너 4(최대 4), 아우터 5. 아우터는 가디건(1)뿐
         WeatherAnalyzer.Summary s = summary(9, -5, 12, -3, 15, -3, 18, -5);
         List<Garment> closet = Arrays.asList(
                 g("cardigan", "navy", "cotton_acrylic"),
@@ -296,7 +363,7 @@ public class OutfitRecommenderTest {
                 g("jeans", "light_denim", "denim"));
         OutfitRecommender.Result r = OutfitRecommender.recommend(closet, cond(s, 9, false));
         assertTrue(hasNote(r, "맞는 아우터가 없어요"));
-        assertEquals(9, r.targets.inner); // 7 + 모자란 3 = 10 → 최대 9
+        assertEquals(6, r.targets.inner); // 4 + 모자란 4 = 8 → 최대 6
         assertEquals("cardigan", r.best().outer.subType.id);
     }
 
@@ -352,7 +419,7 @@ public class OutfitRecommenderTest {
 
     @Test
     public void 환기_중인_아우터는_감점되지만_다른_아우터가_없으면_추천() {
-        // 9~16°: 최저 9 → W 8, 최고 16 → W 6 : 아우터 2
+        // 9~16°: 최저 9 → 상체 W 6, 최고 16 → W 4 : 아우터 2
         WeatherAnalyzer.Summary s = summary(9, 9, 12, 14, 15, 16, 18, 12);
         Garment airing = g("jacket", "navy", "cotton", 0, Garment.State.AIRING);
         Garment clean = g("hood_zip", "gray", "cotton");
@@ -373,7 +440,7 @@ public class OutfitRecommenderTest {
 
     @Test
     public void 여름에_실내에_오래_있으면_얇은_겉옷_챙기기() {
-        // 28~31°: 전체·이너 모두 W 1 → 아우터 0. 최고 23° 이상 + 실내 → 얇은 겉옷 챙기기
+        // 28~31°: 상체 전체·이너 모두 W 1 → 아우터 0. 최고 23° 이상 + 실내 → 얇은 겉옷 챙기기
         WeatherAnalyzer.Summary s = summary(9, 28, 12, 30, 15, 31, 18, 29);
         OutfitRecommender.Result r = OutfitRecommender.recommend(basicCloset(), cond(s, 9, true));
         assertNull(r.best().outer);
@@ -397,7 +464,7 @@ public class OutfitRecommenderTest {
 
     @Test
     public void 두꺼운_옷은_보온이_1_높게_계산된다() {
-        // 9~12°: 최저 9 → W 8, 최고 12 → W 6 : 아우터 2. 아우터 후보는 자켓(2)뿐
+        // 9~12°: 최저 9 → 상체 W 6, 최고 12 → W 4 : 아우터 2. 아우터 후보는 자켓(2)뿐
         WeatherAnalyzer.Summary s = summary(9, 9, 12, 12, 15, 12, 18, 10);
         Garment thinJacket = new Garment(nextId++, catalog.subType("jacket"), "navy", "cotton",
                 ClothingCatalog.THIN, 0, Garment.State.CLEAN);  // 얇은 자켓 = 1
@@ -411,7 +478,7 @@ public class OutfitRecommenderTest {
                 g("sweatshirt", "gray", "cotton"),
                 g("jeans", "light_denim", "denim"));
         OutfitRecommender.Result r = OutfitRecommender.recommend(closet, cond(s, 9, false));
-        // 이너 6 = 맨투맨 3 + 티 1(받쳐 입기) + 청바지 2, 아우터 2에 가장 가까운 것: 얇은(1)·두꺼운(3)
+        // 상체 이너 4 = 맨투맨 3 + 티 1(받쳐 입기), 아우터 2에 가장 가까운 것: 얇은(1)·두꺼운(3)
         // 둘 다 1 차이지만 모자라는 쪽(얇은)은 1.5배 감점이라 두꺼운 자켓
         assertEquals(thickJacket.id, r.best().outer.id);
     }

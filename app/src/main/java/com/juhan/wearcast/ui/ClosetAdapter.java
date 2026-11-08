@@ -13,6 +13,7 @@ import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.juhan.wearcast.R;
 import com.juhan.wearcast.data.db.ClothingItem;
 import com.juhan.wearcast.databinding.ItemClosetGroupBinding;
+import com.juhan.wearcast.domain.BottomGrade;
 import com.juhan.wearcast.domain.ClothingCatalog;
 
 import java.util.ArrayList;
@@ -72,20 +73,24 @@ public class ClosetAdapter extends RecyclerView.Adapter<ClosetAdapter.Holder> {
         ClothingCatalog.SubType subType = catalog.subType(first.subType);
         ClothingCatalog.Material material = catalog.material(first.subType, first.material);
 
-        // 이름: "흰 반팔 티" 또는 "흰 반팔 티 ×5"
+        // 이름: "흰 반팔 티" 또는 "흰 반팔 티 ×5". 바지는 등급을 붙인다: "연청 청바지 · 사계절"
         String name = catalog.displayName(first.subType, first.color, first.warmthAdj);
+        if (subType != null && BottomGrade.isPants(subType)) {
+            int grade = BottomGrade.of(subType, first.material, first.warmthAdj); // 저장하지 않고 계산
+            name = context.getString(R.string.closet_with_grade, name, BottomGrade.shortName(grade));
+        }
         if (group.size() > 1) {
             name = context.getString(R.string.closet_group_name, name, group.size());
         }
         b.nameText.setText(name);
 
-        // 아래 줄: 소재 · 세탁 방법 · 보온 지수(신발·액세서리는 없음)
+        // 아래 줄: 소재 · 세탁 방법 · 보온 지수(상체 옷만)
         StringBuilder detail = new StringBuilder();
         detail.append(material != null ? material.name : first.material);
         if (ClothingStatus.isManaged(first)) {
             detail.append(" · ").append(catalog.washMethodName(first.washMethod));
         }
-        if (subType != null && ClothingPickers.hasWarmth(subType)) {
+        if (subType != null && ClothingCatalog.usesWarmth(subType)) {
             detail.append(" · ").append(context.getString(R.string.closet_warmth,
                     ClothingCatalog.warmth(subType, first.warmthAdj)));
         }

@@ -80,6 +80,7 @@
     <!-- 옷 고르기 창 (세팅·등록 공통) -->
     <string name="picker_category_title">어떤 옷인가요?</string>
     <string name="picker_subtype_with_warmth">%1$s  (보온 %2$d)</string>
+    <string name="picker_subtype_with_grade">%1$s  (%2$s %3$s)</string>
     <string name="picker_color_title">%1$s 색</string>
     <string name="picker_material_title">%1$s 소재</string>
     <string name="picker_wash_title">세탁 방법</string>
@@ -87,6 +88,7 @@
     <string name="thickness_thin">얇음</string>
     <string name="thickness_normal">보통</string>
     <string name="thickness_thick_with_hint">두꺼움 (기모·두꺼운 소재)</string>
+    <string name="thickness_thick_bottom">두꺼움 (기모·코듀로이·두꺼운 울)</string>
 
     <!-- 옷 상태 -->
     <string name="status_clean">깨끗함</string>
@@ -101,6 +103,7 @@
     <string name="closet_add">옷 추가</string>
     <string name="closet_group_name">%1$s ×%2$d</string>
     <string name="closet_warmth">보온 %1$d</string>
+    <string name="closet_with_grade">%1$s · %2$s</string>
     <string name="closet_clean_count">깨끗 %1$d</string>
     <string name="closet_pick_one_item">%1$d번째 · %2$s · 게이지 %3$d%%</string>
     <string name="closet_delete_title">%1$s 삭제</string>
@@ -132,6 +135,9 @@
     <string name="item_field_warmth">보온 지수</string>
     <string name="item_field_thickness">두께</string>
     <string name="item_warmth_hint">보온 지수 %1$d</string>
+    <string name="item_field_grade">등급</string>
+    <string name="item_field_range">적정 체감</string>
+    <string name="item_grade_hint">%1$s · 적정 체감 %2$s</string>
     <string name="item_field_traits">특성</string>
     <string name="item_field_count">수량</string>
     <string name="item_field_memo">메모 (선택)</string>
@@ -156,8 +162,8 @@
     <string name="outfit_smelly">냄새 배는 곳 갈 예정 (고깃집·회식)</string>
     <string name="outfit_result_title">추천 코디</string>
     <string name="outfit_weather">활동 시간 체감 %1$d° ~ %2$d° · 기온 차 %3$d°</string>
-    <string name="outfit_targets">필요한 보온: 전체 %1$d · 안쪽 %2$d · 아우터 %3$d</string>
-    <string name="outfit_total">보온 합계: 안쪽 %1$d · 전체 %2$d</string>
+    <string name="outfit_targets">필요한 상체 보온: 전체 %1$d · 안쪽 %2$d · 아우터 %3$d</string>
+    <string name="outfit_total">상체 보온 합계: 안쪽 %1$d · 전체 %2$d</string>
     <string name="outfit_warmth">보온 %1$d</string>
     <string name="outfit_warmth_plus">보온 +%1$d</string>
     <string name="outfit_none">없음</string>
@@ -169,6 +175,9 @@
     <string name="slot_under">받쳐 입기</string>
     <string name="slot_bottom">하의</string>
     <string name="slot_carry">챙겨가기</string>
+    <string name="outfit_bottom_thermal">+ 하의 발열 내의</string>
+    <string name="outfit_bottom_thermal_shift">범위 −6°</string>
+    <string name="outfit_bottom_range">%1$s %2$s</string>
     <string name="outfit_next_day">다음 날 %1$s</string>
 
     <!-- 시간별 날씨 화면 -->

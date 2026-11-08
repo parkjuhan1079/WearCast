@@ -14,6 +14,7 @@ import androidx.lifecycle.ViewModelProvider;
 import com.juhan.wearcast.R;
 import com.juhan.wearcast.databinding.FragmentOutfitBinding;
 import com.juhan.wearcast.databinding.ItemOutfitRowBinding;
+import com.juhan.wearcast.domain.BottomGrade;
 import com.juhan.wearcast.domain.ClothingCatalog;
 import com.juhan.wearcast.domain.Garment;
 import com.juhan.wearcast.domain.OutfitRecommender;
@@ -135,11 +136,18 @@ public class OutfitFragment extends Fragment {
 
         OutfitRecommender.Outfit best = result.best();
         if (best != null) {
-            addRow(R.string.slot_outer, best.outer, best.outer != null ? best.outer.warmth : 0, false);
-            addRow(R.string.slot_mid, best.mid, best.mid != null ? best.mid.warmth : 0, false);
-            addRow(R.string.slot_top, best.top, best.top.warmth, false);
-            addRow(R.string.slot_under, best.under, OutfitRecommender.underWarmthOf(best.under), true);
-            addRow(R.string.slot_bottom, best.bottom, best.bottom.warmth, false);
+            addRow(R.string.slot_outer, best.outer, warmthText(best.outer));
+            addRow(R.string.slot_mid, best.mid, warmthText(best.mid));
+            addRow(R.string.slot_top, best.top, warmthText(best.top));
+            addRow(R.string.slot_under, best.under, best.under == null ? "" : getString(
+                    R.string.outfit_warmth_plus, OutfitRecommender.underWarmthOf(best.under)));
+            // 하의는 보온 지수 대신 등급과 적정 체감 범위: "사계절 6° ~ 25°"
+            addRow(R.string.slot_bottom, best.bottom, getString(R.string.outfit_bottom_range,
+                    BottomGrade.shortName(best.bottom.bottomGrade),
+                    BottomGrade.rangeText(best.bottom.bottomGrade)));
+            if (best.bottomUnder != null) {
+                addBottomThermalRow();
+            }
             binding.totalText.setVisibility(View.VISIBLE);
             binding.totalText.setText(getString(R.string.outfit_total,
                     best.innerWarmth, best.totalWarmth));
@@ -147,7 +155,7 @@ public class OutfitFragment extends Fragment {
             binding.totalText.setVisibility(View.GONE);
         }
         if (result.carry != null) {
-            addRow(R.string.slot_carry, result.carry, result.carry.warmth, false);
+            addRow(R.string.slot_carry, result.carry, warmthText(result.carry));
         }
 
         // 안내 문구: 한 줄에 하나씩 "• "
@@ -164,7 +172,24 @@ public class OutfitFragment extends Fragment {
      * 추천 코디 한 칸. 아우터·중간 레이어·받쳐 입기가 없으면 "없음"으로 보여서,
      * 왜 그 칸이 비었는지(따뜻해서 필요 없음) 알 수 있게 한다.
      */
-    private void addRow(int slotRes, Garment garment, int warmth, boolean isUnder) {
+    /** "보온 3" (칸이 비었으면 빈 글자) */
+    private String warmthText(Garment garment) {
+        return garment == null ? "" : getString(R.string.outfit_warmth, garment.warmth);
+    }
+
+    /**
+     * 바지 줄 아래 "+ 하의 발열 내의" 한 줄. 겉으로 안 보이므로 색 동그라미는 숨긴다.
+     */
+    private void addBottomThermalRow() {
+        ItemOutfitRowBinding row = ItemOutfitRowBinding.inflate(
+                getLayoutInflater(), binding.outfitRows, true);
+        row.slotText.setText("");
+        row.swatch.setVisibility(View.INVISIBLE);
+        row.nameText.setText(R.string.outfit_bottom_thermal);
+        row.warmthText.setText(R.string.outfit_bottom_thermal_shift);
+    }
+
+    private void addRow(int slotRes, Garment garment, String rightText) {
         ItemOutfitRowBinding row = ItemOutfitRowBinding.inflate(
                 getLayoutInflater(), binding.outfitRows, true);
         row.slotText.setText(slotRes);
@@ -179,8 +204,7 @@ public class OutfitFragment extends Fragment {
         row.nameText.setText(catalog.displayName(garment.subType.id, garment.color, garment.warmthAdj));
         row.swatch.setBackground(OnboardingClosetAdapter.makeSwatch(requireContext(),
                 catalog.color(garment.color)));
-        row.warmthText.setText(getString(isUnder ? R.string.outfit_warmth_plus : R.string.outfit_warmth,
-                warmth));
+        row.warmthText.setText(rightText);
     }
 
     private void showWarnings(List<WeatherWarning> warnings) {
