@@ -1,5 +1,6 @@
 package com.juhan.wearcast.ui;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -16,23 +17,24 @@ import com.juhan.wearcast.R;
 import com.juhan.wearcast.data.LoadStatus;
 import com.juhan.wearcast.data.WeatherData;
 import com.juhan.wearcast.data.model.AirPollutionResponse;
+import com.google.android.material.chip.Chip;
 import com.juhan.wearcast.data.model.CurrentWeatherResponse;
-import com.juhan.wearcast.data.model.ForecastResponse;
 import com.juhan.wearcast.data.model.WeatherCondition;
 import com.juhan.wearcast.databinding.FragmentHomeBinding;
 import com.juhan.wearcast.domain.AirQuality;
 import com.juhan.wearcast.domain.DailyTemperature;
+import com.juhan.wearcast.domain.WeatherAnalyzer;
+import com.juhan.wearcast.domain.WeatherWarning;
 import com.juhan.wearcast.util.LocationHelper;
 
 import java.time.Instant;
-import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.Arrays;
 import java.util.List;
 
 /**
  * 오늘 탭 1페이지: 홈.
- * 동네 이름, 현재 날씨, 오늘 최저·최고, 미세먼지를 보여준다.
+ * 동네 이름, 날씨 경고 배지, 현재 날씨, 오늘 최저·최고·비 시작, 미세먼지를 보여준다.
+ * 현재 날씨 카드를 누르면 시간별 날씨(ForecastActivity)가 열린다.
  * 이 화면은 "표시"만 하고, 데이터는 HomeViewModel(→ WeatherRepository)에서 LiveData로 받는다.
  */
 public class HomeFragment extends Fragment {
@@ -80,6 +82,11 @@ public class HomeFragment extends Fragment {
                 message -> binding.errorText.setText(message));
         viewModel.getPlaceName().observe(getViewLifecycleOwner(), name -> showPlaceName());
         viewModel.getLocationSource().observe(getViewLifecycleOwner(), source -> showUpdatedText());
+        viewModel.getAnalysis().observe(getViewLifecycleOwner(), this::showAnalysis);
+
+        // 현재 날씨 카드를 누르면 시간별 날씨 화면을 연다.
+        binding.currentCard.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), ForecastActivity.class)));
 
         // 화면이 열릴 때 불러오기 (같은 위치를 10분 안에 다시 열면 저장해 둔 값을 쓴다)
         loadWeather(false);
@@ -137,8 +144,8 @@ public class HomeFragment extends Fragment {
         showUpdatedText();
 
         showCurrent(data.current);
-        showTodayRange(data.current, data.forecast);
         showAir(data.air);
+        // 최저·최고와 경고는 getAnalysis()를 관찰해서 따로 보여준다 (showAnalysis).
     }
 
     /** 동네 이름: Geocoder 결과 → 없으면 API의 지역 이름 → 그것도 없으면 "현재 위치". */
@@ -179,27 +186,67 @@ public class HomeFragment extends Fragment {
         }
     }
 
-    /** 현재 기온 + 예보 중 오늘(한국 날짜) 칸으로 최저·최고를 계산한다. */
-    private void showTodayRange(CurrentWeatherResponse current, ForecastResponse forecast) {
-        List<ForecastResponse.Item> items = forecast.list;
-        long[] times = new long[items.size()];
-        double[] temps = new double[items.size()];
-        int count = 0;
-        for (ForecastResponse.Item item : items) {
-            if (item != null && item.main != null) {
-                times[count] = item.dt;
-                temps[count] = item.main.temp;
-                count++;
-            }
+    /** 분석 결과(하루 최저·최고, 비 시작, 경고)를 화면에 보여준다. */
+    private void showAnalysis(HomeViewModel.Analysis analysis) {
+        if (analysis == null) {
+            return;
         }
-        // null 칸을 건너뛰었을 수 있으므로 실제 개수만큼만 넘긴다.
-        long[] validTimes = Arrays.copyOf(times, count);
-        double[] validTemps = Arrays.copyOf(temps, count);
+        showTodayRange(analysis);
+        showWarnings(analysis.warnings);
+    }
 
-        LocalDate today = LocalDate.now(DailyTemperature.SEOUL);
-        DailyTemperature.Range range =
-                DailyTemperature.todayRange(current.main.temp, validTimes, validTemps, today);
-        binding.minMaxText.setText(getString(R.string.home_min_max, round(range.min), round(range.max)));
+    /**
+     * 오늘 최저·최고. 아침·낮 기록이 모자라면(예: 저녁에 처음 열었을 때)
+     * "남은 시간 최저/최고"로 표시해서 지나간 낮 최고기온이 빠졌다는 것을 알린다.
+     */
+    private void showTodayRange(HomeViewModel.Analysis analysis) {
+        DailyTemperature.Result day = analysis.dayTemp;
+        int min = round(day.min);
+        int max = round(day.max);
+        if (day.wholeDay) {
+            binding.minMaxText.setText(getString(R.string.home_min_max, min, max));
+        } else {
+            binding.minMaxText.setText(getString(R.string.home_min_max_rest, min, max));
+        }
+
+        // 아래 줄: 일교차 · 비 시작 시각
+        String rain;
+        WeatherAnalyzer.Summary today = analysis.today;
+        if (today != null && today.rainStart != null) {
+            int percent = (int) Math.round(today.maxPop * 100);
+            if (today.rainStart.getMinute() != 0) {
+                rain = getString(R.string.home_rain_now, percent); // 첫 칸(현재 날씨)부터 비
+            } else {
+                rain = getString(R.string.home_rain_start, today.rainStart.getHour(), percent);
+            }
+        } else {
+            rain = getString(R.string.home_rain_none);
+        }
+        int rangeText = day.wholeDay ? R.string.home_day_range : R.string.home_day_range_rest;
+        binding.dayDetailText.setText(getString(rangeText, max - min) + " · " + rain);
+    }
+
+    /** 경고 배지: 경고마다 Chip을 하나씩 만들고, 그 아래에 안내 문장을 줄마다 쓴다. */
+    private void showWarnings(List<WeatherWarning> warnings) {
+        binding.warningChips.removeAllViews();
+        if (warnings.isEmpty()) {
+            binding.warningCard.setVisibility(View.GONE);
+            return;
+        }
+        StringBuilder messages = new StringBuilder();
+        for (WeatherWarning warning : warnings) {
+            Chip chip = new Chip(requireContext());
+            chip.setText(warning.badge);
+            chip.setClickable(false);   // 눌러도 아무 일 없는 표시용 배지
+            chip.setCheckable(false);
+            chip.setChipIconResource(R.drawable.ic_warning);
+            binding.warningChips.addView(chip);
+
+            if (messages.length() > 0) messages.append('\n');
+            messages.append("• ").append(warning.message);
+        }
+        binding.warningText.setText(messages);
+        binding.warningCard.setVisibility(View.VISIBLE);
     }
 
     /** 미세먼지: PM10·PM2.5 각각의 한국 등급을 구하고, 더 나쁜 쪽을 크게 보여준다. */

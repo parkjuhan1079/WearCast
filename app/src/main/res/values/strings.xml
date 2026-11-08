@@ -34,4 +34,22 @@
     <string name="home_air_detail">PM10 %1$d (%2$s) · PM2.5 %3$d (%4$s) μg/m³</string>
     <string name="home_air_unknown">정보 없음</string>
     <string name="home_place_unknown">현재 위치</string>
+    <string name="home_min_max_rest">남은 시간 최저 %1$d° / 최고 %2$d°</string>
+    <string name="home_day_range">일교차 %1$d°</string>
+    <string name="home_day_range_rest">남은 시간 기온 차 %1$d°</string>
+    <string name="home_rain_start">%1$d시부터 비 (%2$d%%)</string>
+    <string name="home_rain_now">지금 비 (%1$d%%)</string>
+    <string name="home_rain_none">비 소식 없음</string>
+    <string name="home_see_hourly">시간별 날씨 보기 ›</string>
+
+    <!-- 시간별 날씨 화면 -->
+    <string name="title_forecast">시간별 날씨</string>
+    <string name="forecast_back">뒤로</string>
+    <string name="forecast_empty">날씨 정보가 없어요. 홈에서 날씨를 먼저 불러와 주세요.</string>
+    <string name="forecast_note">3시간 간격 · 강수확률 50% 이상은 파란색으로 표시</string>
+    <string name="forecast_hour">%1$d시</string>
+    <string name="forecast_temp">%1$d°</string>
+    <string name="forecast_feels">체감 %1$d°</string>
+    <string name="forecast_pop">☔ %1$d%%</string>
+    <string name="forecast_wind">💨 %1$.1fm/s</string>
 </resources>

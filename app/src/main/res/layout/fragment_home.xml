@@ -70,13 +70,49 @@
                 android:visibility="gone"
                 tools:visibility="visible">
 
-                <!-- 현재 날씨 카드 -->
+                <!-- 날씨 경고 카드: 배지(Chip) + 안내 문장. 경고가 없으면 숨김 -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/warningCard"
+                    style="?attr/materialCardViewFilledStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="@color/warning_background"
+                    tools:visibility="visible">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="12dp">
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/warningChips"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content" />
+
+                        <TextView
+                            android:id="@+id/warningText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:lineSpacingExtra="2dp"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            tools:text="• 15시부터 비 (강수확률 최대 70%). 우산을 챙기고 흰 신발은 피하세요." />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 현재 날씨 카드 (누르면 시간별 날씨 화면) -->
+                <!-- clickable/focusable: 카드를 버튼처럼 누를 수 있게 하고 눌림 효과를 보여준다 -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/currentCard"
                     style="?attr/materialCardViewElevatedStyle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp">
+                    android:layout_marginBottom="12dp"
+                    android:clickable="true"
+                    android:focusable="true">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -161,6 +197,15 @@
                                 android:textAppearance="?attr/textAppearanceBodyMedium"
                                 tools:text="돌풍\n5.0m/s" />
                         </LinearLayout>
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="end"
+                            android:layout_marginTop="12dp"
+                            android:text="@string/home_see_hourly"
+                            android:textAppearance="?attr/textAppearanceLabelLarge"
+                            android:textColor="?attr/colorPrimary" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -190,6 +235,14 @@
                             android:layout_marginTop="4dp"
                             android:textAppearance="?attr/textAppearanceTitleLarge"
                             tools:text="최저 6° / 최고 15°" />
+
+                        <TextView
+                            android:id="@+id/dayDetailText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            tools:text="일교차 9° · 15시부터 비 (70%)" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 어두운 테마에서 쓰는 색. 밝은 배경색을 그대로 쓰면 흰 글자가 안 보여서 어둡게 바꾼다. -->
+<resources>
+    <color name="warning_background">#FF4E342E</color>
+    <color name="rain_highlight">#FF0D3A5C</color>
+    <color name="rain_text">#FF90CAF9</color>
+</resources>

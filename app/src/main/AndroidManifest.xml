@@ -28,6 +28,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- 시간별 날씨 (홈의 날씨 카드에서 열림). 다른 앱이 열 일이 없어서 exported=false -->
+        <activity
+            android:name=".ui.ForecastActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.MainActivity" />
     </application>
 
 </manifest>

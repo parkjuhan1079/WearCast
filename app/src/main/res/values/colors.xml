@@ -8,4 +8,9 @@
     <color name="air_normal">#FF43A047</color>
     <color name="air_bad">#FFFB8C00</color>
     <color name="air_very_bad">#FFE53935</color>
+
+    <!-- 날씨 경고 카드 배경, 비 오는 칸 강조 (어두운 테마는 values-night/colors.xml) -->
+    <color name="warning_background">#FFFFF3E0</color>
+    <color name="rain_highlight">#FFE3F2FD</color>
+    <color name="rain_text">#FF1565C0</color>
 </resources>
