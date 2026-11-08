@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 옷 등록·수정 화면에서 여러 번 쓰는 모양을 한곳에 모았다 (같은 속성을 줄마다 반복하지 않게) -->
+<resources>
+
+    <!-- 입력 한 줄: 이름표 + 값 버튼을 가로로 -->
+    <style name="FormRow">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:minHeight">56dp</item>
+    </style>
+
+    <!-- 왼쪽 이름표 (폭을 맞춰서 값 버튼이 세로로 나란히 서게) -->
+    <style name="FormLabel">
+        <item name="android:layout_width">88dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textAppearance">?attr/textAppearanceBodyLarge</item>
+    </style>
+
+    <!-- 누르면 목록 대화상자가 뜨는 값 버튼 -->
+    <style name="FormValueButton" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="iconGravity">end</item>
+        <item name="icon">@drawable/ic_arrow_drop_down</item>
+    </style>
+</resources>

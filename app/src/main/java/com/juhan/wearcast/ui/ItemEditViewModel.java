@@ -1,0 +1,242 @@
+package com.juhan.wearcast.ui;
+
+import android.app.Application;
+
+import androidx.annotation.NonNull;
+import androidx.lifecycle.AndroidViewModel;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
+
+import com.juhan.wearcast.data.CatalogLoader;
+import com.juhan.wearcast.data.ClosetRepository;
+import com.juhan.wearcast.data.db.ClothingItem;
+import com.juhan.wearcast.data.db.WearRecord;
+import com.juhan.wearcast.domain.ClothingCatalog;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * 옷 상세·등록·수정 화면의 데이터 보관소.
+ * 입력 중인 값(draft)을 여기에 두어서 화면을 돌려도 고르던 값이 사라지지 않는다.
+ */
+public class ItemEditViewModel extends AndroidViewModel {
+
+    public static final int MAX_COUNT = 20;
+
+    private final ClosetRepository repository;
+    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+
+    private final MutableLiveData<ClothingCatalog> catalog = new MutableLiveData<>();
+    /** 상세 화면에 보여줄 옷 (DB에서 읽음). 새 옷 등록이면 쓰지 않는다. */
+    private LiveData<ClothingItem> item;
+    private final MutableLiveData<List<WearRecord>> wearRecords = new MutableLiveData<>();
+    /** true: 입력 화면 / false: 상세 화면 */
+    private final MutableLiveData<Boolean> editing = new MutableLiveData<>(false);
+    /** 저장·삭제가 끝나면 true → 화면을 닫거나 상세로 돌아간다 */
+    private final MutableLiveData<Boolean> finished = new MutableLiveData<>(false);
+
+    private long itemId = 0; // 0이면 새 옷
+    private boolean started = false;
+    /** 새 옷 등록에서 대분류 → 세부 종류 → 색 고르기 창을 이미 띄웠는지 (화면 회전 시 다시 띄우지 않게) */
+    public boolean pickersShown = false;
+
+    // ───── 입력 중인 값 (draft) ─────
+    public String categoryId;
+    public String subTypeId;
+    public String colorId;
+    public String materialId;
+    public String washMethod;
+    /** true: 사용자가 세탁 방법을 직접 바꿈 / false: 소재에 맞게 자동 입력 */
+    public boolean washManual;
+    public int warmthAdj;
+    public int count = 1;
+    public String memo = "";
+
+    public ItemEditViewModel(@NonNull Application application) {
+        super(application);
+        repository = new ClosetRepository(application);
+        executor.execute(() -> catalog.postValue(CatalogLoader.getCatalog(application)));
+    }
+
+    /** 화면이 처음 열릴 때 한 번만: itemId가 0이면 새 옷 등록, 아니면 그 옷의 상세. */
+    public void start(long id) {
+        if (started) {
+            return;
+        }
+        started = true;
+        itemId = id;
+        if (isNew()) {
+            editing.setValue(true);
+            item = new MutableLiveData<>();
+        } else {
+            item = repository.observeItem(id);
+            reloadWearRecords();
+        }
+    }
+
+    public boolean isNew() {
+        return itemId == 0;
+    }
+
+    public LiveData<ClothingCatalog> getCatalog() {
+        return catalog;
+    }
+
+    public LiveData<ClothingItem> getItem() {
+        return item;
+    }
+
+    public LiveData<List<WearRecord>> getWearRecords() {
+        return wearRecords;
+    }
+
+    public LiveData<Boolean> getEditing() {
+        return editing;
+    }
+
+    public LiveData<Boolean> getFinished() {
+        return finished;
+    }
+
+    private void reloadWearRecords() {
+        // 결과가 백그라운드 스레드에서 오므로 postValue
+        repository.loadWearRecords(itemId, wearRecords::postValue);
+    }
+
+    // ─────────────────────────── 상세 ↔ 수정 ───────────────────────────
+
+    /** "수정" 버튼: 지금 옷의 값을 입력 칸에 복사하고 입력 화면으로 바꾼다. */
+    public void startEditing(ClothingItem current) {
+        categoryId = current.category;
+        subTypeId = current.subType;
+        colorId = current.color;
+        materialId = current.material;
+        washMethod = current.washMethod;
+        ClothingCatalog c = catalog.getValue();
+        ClothingCatalog.Material m = c != null ? c.material(subTypeId, materialId) : null;
+        washManual = m != null && !m.washMethod.equals(washMethod);
+        warmthAdj = current.warmthAdj;
+        memo = current.memo != null ? current.memo : "";
+        editing.setValue(true);
+    }
+
+    public void cancelEditing() {
+        editing.setValue(false);
+    }
+
+    // ─────────────────────────── 입력 값 바꾸기 ───────────────────────────
+
+    /** 대분류를 바꾸면 세부 종류부터 다시 골라야 한다. */
+    public void setCategory(String value) {
+        if (value.equals(categoryId)) {
+            return;
+        }
+        categoryId = value;
+        subTypeId = null;
+        materialId = null;
+        washMethod = null;
+        warmthAdj = 0;
+    }
+
+    /** 세부 종류를 고르면 첫 번째 소재와 그 세탁 방법이 자동으로 들어간다. */
+    public void setSubType(ClothingCatalog catalog, ClothingCatalog.SubType subType) {
+        categoryId = subType.category;
+        subTypeId = subType.id;
+        warmthAdj = 0;
+        setMaterial(catalog, subType.defaultMaterial());
+    }
+
+    /**
+     * 소재를 바꾸면 세탁 방법을 그 소재에 맞게 자동으로 다시 정한다.
+     * 예) 니트 면·아크릴(울코스) → 캐시미어로 바꾸면 드라이클리닝.
+     * 고를 수 없는 색이 되면(데님 ↔ 일반 소재) 색을 비워서 다시 고르게 한다.
+     */
+    public void setMaterial(ClothingCatalog catalog, ClothingCatalog.Material material) {
+        materialId = material.id;
+        washMethod = material.washMethod;
+        washManual = false;
+        if (colorId != null && !catalog.isColorAllowed(material, colorId)) {
+            colorId = null;
+        }
+    }
+
+    public void setWashMethod(ClothingCatalog catalog, String value) {
+        washMethod = value;
+        ClothingCatalog.Material m = catalog.material(subTypeId, materialId);
+        washManual = m == null || !m.washMethod.equals(value);
+    }
+
+    public void changeWarmth(int delta) {
+        warmthAdj = ClothingCatalog.clampWarmthAdj(warmthAdj + delta);
+    }
+
+    public void changeCount(int delta) {
+        count = Math.max(1, Math.min(MAX_COUNT, count + delta));
+    }
+
+    /** 저장할 수 있는지: 세부 종류·색·소재가 모두 정해져야 한다. */
+    public boolean canSave() {
+        return subTypeId != null && colorId != null && materialId != null && washMethod != null;
+    }
+
+    // ─────────────────────────── 저장 / 삭제 ───────────────────────────
+
+    public void save() {
+        ClothingCatalog c = catalog.getValue();
+        if (c == null || !canSave()) {
+            return;
+        }
+        ClothingCatalog.SubType subType = c.subType(subTypeId);
+        ClothingCatalog.Material material = subType.material(materialId);
+
+        if (isNew()) {
+            // 같은 옷 count벌 = DB에 count줄
+            List<ClothingItem> items = new ArrayList<>();
+            for (int i = 0; i < count; i++) {
+                ClothingItem newItem = new ClothingItem();
+                fill(newItem, subType, material);
+                newItem.status = ClothingItem.STATUS_AVAILABLE;
+                items.add(newItem);
+            }
+            repository.insertAll(items, () -> finished.postValue(true));
+        } else {
+            ClothingItem current = item.getValue();
+            if (current == null) {
+                return;
+            }
+            // 상태·세탁일·게이지 보정값은 그대로 두고 옷 정보만 바꾼다.
+            fill(current, subType, material);
+            repository.update(current, () -> editing.postValue(false));
+        }
+    }
+
+    private void fill(ClothingItem target, ClothingCatalog.SubType subType,
+                      ClothingCatalog.Material material) {
+        target.category = subType.category;
+        target.subType = subType.id;
+        target.color = colorId;
+        target.material = material.id;
+        target.washMethod = washMethod;
+        target.wearLimit = material.wearLimit;
+        target.warmthAdj = ClothingCatalog.clampWarmthAdj(warmthAdj);
+        String trimmed = memo != null ? memo.trim() : "";
+        target.memo = trimmed.isEmpty() ? null : trimmed;
+    }
+
+    public void delete() {
+        ClothingItem current = item != null ? item.getValue() : null;
+        if (current == null) {
+            return;
+        }
+        repository.deleteAll(Collections.singletonList(current), () -> finished.postValue(true));
+    }
+
+    @Override
+    protected void onCleared() {
+        executor.shutdown();
+    }
+}

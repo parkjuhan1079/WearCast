@@ -32,6 +32,11 @@
         <activity
             android:name=".ui.OnboardingActivity"
             android:exported="false" />
+        <!-- 옷 상세·등록·수정 (옷장 탭에서 열림) -->
+        <activity
+            android:name=".ui.ItemEditActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.MainActivity" />
         <!-- 시간별 날씨 (홈의 날씨 카드에서 열림). 다른 앱이 열 일이 없어서 exported=false -->
         <activity
             android:name=".ui.ForecastActivity"

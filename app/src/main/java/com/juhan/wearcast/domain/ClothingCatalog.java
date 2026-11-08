@@ -163,6 +163,43 @@ public class ClothingCatalog {
         return Collections.unmodifiableList(categories);
     }
 
+    public List<WashMethod> getWashMethods() {
+        return Collections.unmodifiableList(washMethods);
+    }
+
+    /** 세부 종류가 JSON에 적힌 순서 (옷장 목록 정렬용). 없으면 맨 뒤. */
+    public int subTypeOrder(String subTypeId) {
+        for (int i = 0; i < subTypes.size(); i++) {
+            if (subTypes.get(i).id.equals(subTypeId)) {
+                return i;
+            }
+        }
+        return Integer.MAX_VALUE;
+    }
+
+    /** 색이 JSON에 적힌 순서 (옷장 목록 정렬용). 없으면 맨 뒤. */
+    public int colorOrder(String colorId) {
+        for (int i = 0; i < colors.size(); i++) {
+            if (colors.get(i).id.equals(colorId)) {
+                return i;
+            }
+        }
+        return Integer.MAX_VALUE;
+    }
+
+    /**
+     * 실제 보온 지수 = 세부 종류의 보온 지수 + 조정값(−1~+1). 0보다 작아지지는 않는다.
+     * (PLAN 4.2절: 세부 종류 선택 시 자동 입력, ±1 조정 가능)
+     */
+    public static int warmth(SubType subType, int warmthAdj) {
+        return Math.max(0, subType.warmth + clampWarmthAdj(warmthAdj));
+    }
+
+    /** 보온 지수 조정값은 −1, 0, +1 셋 중 하나 */
+    public static int clampWarmthAdj(int warmthAdj) {
+        return Math.max(-1, Math.min(1, warmthAdj));
+    }
+
     public String categoryName(String categoryId) {
         for (Category c : categories) {
             if (c.id.equals(categoryId)) {

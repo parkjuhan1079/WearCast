@@ -67,14 +67,85 @@
     <string name="onboarding_plus">한 벌 더하기</string>
     <string name="onboarding_minus_symbol">−</string>
     <string name="onboarding_plus_symbol">+</string>
-    <string name="onboarding_color_title">%1$s 색</string>
-    <string name="onboarding_material_title">%1$s 소재</string>
     <string name="onboarding_add">+ 다른 옷 추가</string>
-    <string name="onboarding_add_category">어떤 옷인가요?</string>
     <string name="onboarding_summary">상의 %1$d벌 · 하의 %2$d벌</string>
     <string name="onboarding_need_more">상의 %1$d벌, 하의 %2$d벌 이상 있어야 완료할 수 있어요 (발열 내의 제외)</string>
     <string name="onboarding_missing_color">색을 고르지 않은 옷이 %1$d개 있어요</string>
     <string name="onboarding_finish">완료</string>
+
+    <!-- 공통 버튼 -->
+    <string name="cancel">취소</string>
+    <string name="delete">삭제</string>
+
+    <!-- 옷 고르기 창 (세팅·등록 공통) -->
+    <string name="picker_category_title">어떤 옷인가요?</string>
+    <string name="picker_subtype_with_warmth">%1$s  (보온 %2$d)</string>
+    <string name="picker_color_title">%1$s 색</string>
+    <string name="picker_material_title">%1$s 소재</string>
+    <string name="picker_wash_title">세탁 방법</string>
+
+    <!-- 옷 상태 -->
+    <string name="status_clean">깨끗함</string>
+    <string name="status_washing">세탁 중</string>
+    <string name="status_dry_cleaning">드라이 맡김</string>
+    <string name="status_airing">환기 중</string>
+    <string name="status_not_managed">세탁 관리 안 함</string>
+
+    <!-- 내 옷장 -->
+    <string name="closet_tab">%1$s %2$d</string>
+    <string name="closet_empty">이 분류에는 아직 옷이 없어요.\n+ 버튼으로 추가해 보세요.</string>
+    <string name="closet_add">옷 추가</string>
+    <string name="closet_group_name">%1$s ×%2$d</string>
+    <string name="closet_warmth">보온 %1$d</string>
+    <string name="closet_clean_count">깨끗 %1$d</string>
+    <string name="closet_pick_one_item">%1$d번째 · %2$s · 게이지 %3$d%%</string>
+    <string name="closet_delete_title">%1$s 삭제</string>
+    <string name="closet_delete_message">이 옷과 착용 기록 연결이 지워져요. 되돌릴 수 없어요.</string>
+    <string name="closet_delete_one">1벌만 삭제</string>
+    <string name="closet_delete_all">%1$d벌 모두 삭제</string>
+
+    <!-- 옷 상세·등록·수정 -->
+    <string name="item_title_new">옷 등록</string>
+    <string name="item_title_detail">옷 상세</string>
+    <string name="item_title_edit">옷 수정</string>
+    <string name="item_gauge_title">세탁 게이지</string>
+    <string name="item_gauge_text">%1$d%% · %2$s · 권장 %3$d회 입고 세탁</string>
+    <string name="item_gauge_not_managed">신발·액세서리는 세탁 관리를 하지 않아요</string>
+    <string name="item_info_title">정보</string>
+    <string name="item_care_title">관리법</string>
+    <string name="item_care_wash">세탁</string>
+    <string name="item_care_storage">보관</string>
+    <string name="item_wear_title">착용 기록</string>
+    <string name="item_wear_empty">아직 착용 기록이 없어요. 오늘의 코디에서 "이걸로 입을게"를 누르면 쌓여요.</string>
+    <string name="item_wear_count">총 %1$d번 입었어요</string>
+    <string name="item_edit">수정</string>
+    <string name="item_save">저장</string>
+    <string name="item_field_category">대분류</string>
+    <string name="item_field_subtype">세부 종류</string>
+    <string name="item_field_color">색</string>
+    <string name="item_field_material">소재</string>
+    <string name="item_field_wash">세탁 방법</string>
+    <string name="item_field_warmth">보온 지수</string>
+    <string name="item_field_traits">특성</string>
+    <string name="item_field_count">수량</string>
+    <string name="item_field_memo">메모 (선택)</string>
+    <string name="item_not_chosen">선택해 주세요</string>
+    <string name="item_wash_auto">소재에 맞게 자동으로 정했어요</string>
+    <string name="item_wash_manual">직접 바꾼 방법이에요 (소재 권장: %1$s)</string>
+    <string name="item_warmth_minus">보온 지수 1 낮추기</string>
+    <string name="item_warmth_plus">보온 지수 1 높이기</string>
+    <string name="item_warmth_default">%1$d (기본)</string>
+    <string name="item_warmth_adjusted">%1$d (기본 %2$d %3$s)</string>
+    <string name="item_count">%1$d벌</string>
+    <string name="item_need_subtype">세부 종류를 골라 주세요</string>
+    <string name="item_need_color">색을 골라 주세요</string>
+    <string name="trait_windproof">방풍</string>
+    <string name="trait_mid_layer">중간 레이어 가능</string>
+    <string name="trait_under_layer">받쳐 입기 가능</string>
+    <string name="trait_under_only">받쳐 입기 전용</string>
+    <string name="trait_always_layered">항상 안에 받쳐 입기</string>
+    <string name="trait_layered_when_cold">추운 날(12° 미만) 안에 받쳐 입기</string>
+    <string name="trait_none">없음</string>
 
     <!-- 시간별 날씨 화면 -->
     <string name="title_forecast">시간별 날씨</string>

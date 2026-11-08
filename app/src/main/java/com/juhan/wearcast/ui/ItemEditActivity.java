@@ -1,0 +1,460 @@
+package com.juhan.wearcast.ui;
+
+import android.graphics.Color;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.TextWatcher;
+import android.text.style.ForegroundColorSpan;
+import android.view.View;
+
+import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.lifecycle.ViewModelProvider;
+
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.juhan.wearcast.R;
+import com.juhan.wearcast.data.db.ClothingItem;
+import com.juhan.wearcast.data.db.WearRecord;
+import com.juhan.wearcast.databinding.ActivityItemEditBinding;
+import com.juhan.wearcast.domain.ClothingCatalog;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * 옷 상세 / 등록 / 수정 화면 (기능 4·7번).
+ * - EXTRA_ITEM_ID 없이 열면: 새 옷 등록. 대분류 → 세부 종류 → 색 창이 차례로 뜬다
+ *   (첫 실행 세팅의 "다른 옷 추가"와 같은 순서·같은 창).
+ * - EXTRA_ITEM_ID로 열면: 그 옷의 상세(정보·게이지·관리법·착용 기록). "수정"을 누르면 입력 화면.
+ */
+public class ItemEditActivity extends AppCompatActivity {
+
+    public static final String EXTRA_ITEM_ID = "item_id";
+
+    private static final DateTimeFormatter DATE_FORMAT =
+            DateTimeFormatter.ofPattern("M월 d일 (E)", Locale.KOREAN);
+
+    private ActivityItemEditBinding binding;
+    private ItemEditViewModel viewModel;
+    private ClothingCatalog catalog;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+        binding = ActivityItemEditBinding.inflate(getLayoutInflater());
+        setContentView(binding.getRoot());
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.main, (v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return insets;
+        });
+
+        viewModel = new ViewModelProvider(this).get(ItemEditViewModel.class);
+        viewModel.start(getIntent().getLongExtra(EXTRA_ITEM_ID, 0));
+
+        binding.toolbar.setNavigationOnClickListener(v -> goBack());
+        // 휴대폰의 뒤로 가기도 goBack()으로: 수정 중이면 상세로 돌아간다.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                goBack();
+            }
+        });
+
+        setUpDetailButtons();
+        setUpFormButtons();
+
+        // 세부 종류 표를 다 읽어야 이름을 보여줄 수 있으므로, 표가 온 뒤에 나머지를 관찰한다.
+        viewModel.getCatalog().observe(this, loaded -> {
+            if (loaded == null || catalog != null) {
+                return;
+            }
+            catalog = loaded;
+            viewModel.getItem().observe(this, this::onItemChanged);
+            viewModel.getEditing().observe(this, editing -> render());
+            viewModel.getWearRecords().observe(this, this::showWearRecords);
+            render();
+            if (viewModel.isNew() && !viewModel.pickersShown) {
+                viewModel.pickersShown = true;
+                startNewItemPickers();
+            }
+        });
+        viewModel.getFinished().observe(this, done -> {
+            if (Boolean.TRUE.equals(done)) {
+                finish();
+            }
+        });
+    }
+
+    /** DB의 옷이 바뀌면(수정 저장 직후 등) 상세를 다시 그린다. 지워졌으면 화면을 닫는다. */
+    private void onItemChanged(ClothingItem item) {
+        if (!viewModel.isNew() && item == null) {
+            finish();
+            return;
+        }
+        render();
+    }
+
+    private void goBack() {
+        if (!viewModel.isNew() && Boolean.TRUE.equals(viewModel.getEditing().getValue())) {
+            viewModel.cancelEditing(); // 저장하지 않고 상세로
+        } else {
+            finish();
+        }
+    }
+
+    /** 지금 상태에 맞게 상세 또는 입력 화면을 보여준다. */
+    private void render() {
+        if (catalog == null) {
+            return;
+        }
+        boolean editing = Boolean.TRUE.equals(viewModel.getEditing().getValue());
+        binding.detailLayout.setVisibility(editing ? View.GONE : View.VISIBLE);
+        binding.formLayout.setVisibility(editing ? View.VISIBLE : View.GONE);
+        if (viewModel.isNew()) {
+            binding.toolbar.setTitle(R.string.item_title_new);
+        } else {
+            binding.toolbar.setTitle(editing ? R.string.item_title_edit : R.string.item_title_detail);
+        }
+        if (editing) {
+            showForm();
+        } else {
+            ClothingItem item = viewModel.getItem().getValue();
+            if (item != null) {
+                showDetail(item);
+            }
+        }
+    }
+
+    // ═════════════════════════════ 상세 ═════════════════════════════
+
+    private void setUpDetailButtons() {
+        binding.editButton.setOnClickListener(v -> {
+            ClothingItem item = viewModel.getItem().getValue();
+            if (item != null) {
+                viewModel.startEditing(item);
+                binding.memoEdit.setText(viewModel.memo);
+            }
+        });
+        binding.deleteButton.setOnClickListener(v -> {
+            ClothingItem item = viewModel.getItem().getValue();
+            if (item == null) {
+                return;
+            }
+            new MaterialAlertDialogBuilder(this)
+                    .setTitle(getString(R.string.closet_delete_title,
+                            catalog.displayName(item.subType, item.color)))
+                    .setMessage(R.string.closet_delete_message)
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.delete, (d, w) -> viewModel.delete())
+                    .show();
+        });
+    }
+
+    private void showDetail(ClothingItem item) {
+        ClothingCatalog.SubType subType = catalog.subType(item.subType);
+        ClothingCatalog.Material material = catalog.material(item.subType, item.material);
+        ClothingCatalog.ColorInfo color = catalog.color(item.color);
+
+        binding.detailName.setText(catalog.displayName(item.subType, item.color));
+        binding.detailCategory.setText(catalog.categoryName(item.category));
+        binding.detailSwatch.setBackground(OnboardingClosetAdapter.makeSwatch(this, color));
+
+        // 세탁 게이지 (8단계 전까지 0%)
+        if (ClothingStatus.isManaged(item)) {
+            int gauge = ClothingStatus.gaugePercent(item);
+            binding.detailGauge.setVisibility(View.VISIBLE);
+            binding.detailGauge.setProgress(gauge);
+            binding.detailGaugeText.setText(getString(R.string.item_gauge_text, gauge,
+                    getString(ClothingStatus.labelRes(item)), item.wearLimit));
+        } else {
+            binding.detailGauge.setVisibility(View.GONE);
+            binding.detailGaugeText.setText(R.string.item_gauge_not_managed);
+        }
+
+        // 정보: "이름표  값" 한 줄씩
+        StringBuilder info = new StringBuilder();
+        appendLine(info, R.string.item_field_subtype, subType != null ? subType.name : item.subType);
+        appendLine(info, R.string.item_field_color, color != null ? color.name : item.color);
+        appendLine(info, R.string.item_field_material, material != null ? material.name : item.material);
+        if (subType != null && ClothingPickers.hasWarmth(subType)) {
+            appendLine(info, R.string.item_field_warmth, warmthText(subType, item.warmthAdj));
+            appendLine(info, R.string.item_field_traits, traitsText(subType));
+        }
+        if (item.memo != null) {
+            appendLine(info, R.string.item_field_memo, item.memo);
+        }
+        binding.detailInfo.setText(info);
+
+        // 관리법: 세탁 방법(+ 소재별 설명), 보관법
+        StringBuilder care = new StringBuilder();
+        if (ClothingStatus.isManaged(item)) {
+            String wash = catalog.washMethodName(item.washMethod);
+            if (material != null && material.washMethod.equals(item.washMethod)
+                    && material.washNote != null && !material.washNote.isEmpty()) {
+                // 설명이 방법 이름으로 시작하면("드라이클리닝 (시즌 1~2회)") 이름을 두 번 쓰지 않는다.
+                wash = material.washNote.startsWith(wash)
+                        ? material.washNote : wash + " — " + material.washNote;
+            }
+            appendLine(care, R.string.item_care_wash, wash);
+        }
+        if (subType != null) {
+            appendLine(care, R.string.item_care_storage, subType.storageFor(material));
+        }
+        binding.detailCare.setText(care);
+    }
+
+    private void appendLine(StringBuilder sb, int labelRes, String value) {
+        if (sb.length() > 0) {
+            sb.append('\n');
+        }
+        sb.append(getString(labelRes)).append("   ").append(value);
+    }
+
+    /** 착용 기록: "11월 8일 (일)" 한 줄씩, 최근 날짜가 위로. 없으면 안내 문구. */
+    private void showWearRecords(List<WearRecord> records) {
+        if (records == null || records.isEmpty()) {
+            binding.detailWear.setText(R.string.item_wear_empty);
+            return;
+        }
+        StringBuilder sb = new StringBuilder(getString(R.string.item_wear_count, records.size()));
+        for (int i = records.size() - 1; i >= 0; i--) {
+            sb.append('\n').append("• ").append(formatDate(records.get(i).date));
+        }
+        binding.detailWear.setText(sb);
+    }
+
+    private static String formatDate(String isoDate) {
+        try {
+            return LocalDate.parse(isoDate).format(DATE_FORMAT);
+        } catch (DateTimeParseException e) {
+            return isoDate;
+        }
+    }
+
+    // ═════════════════════════════ 등록·수정 입력 ═════════════════════════════
+
+    /**
+     * 새 옷 등록: 대분류 → 세부 종류 → 색 순서로 창을 띄운다 (첫 실행 세팅의 "다른 옷 추가"와 같다).
+     * 대분류나 세부 종류에서 취소하면 등록할 옷이 없으므로 화면을 닫는다.
+     */
+    private void startNewItemPickers() {
+        ClothingPickers.pickCategory(this, catalog, categoryId -> {
+            viewModel.setCategory(categoryId);
+            ClothingPickers.pickSubType(this, catalog, categoryId, subType -> {
+                viewModel.setSubType(catalog, subType);
+                showForm();
+                pickColor();
+            }, this::finish);
+        }, this::finish);
+    }
+
+    private void setUpFormButtons() {
+        binding.categoryButton.setOnClickListener(v ->
+                ClothingPickers.pickCategory(this, catalog, categoryId -> {
+                    viewModel.setCategory(categoryId);
+                    showForm();
+                    // 대분류가 바뀌면 세부 종류도 바로 고르게 한다.
+                    if (viewModel.subTypeId == null) {
+                        pickSubType();
+                    }
+                }, null));
+        binding.subTypeButton.setOnClickListener(v -> pickSubType());
+        binding.colorButton.setOnClickListener(v -> pickColor());
+        binding.materialButton.setOnClickListener(v -> {
+            ClothingCatalog.SubType subType = currentSubType();
+            if (subType == null) {
+                return;
+            }
+            ClothingPickers.pickMaterial(this, catalog, subType, material -> {
+                viewModel.setMaterial(catalog, material);
+                showForm();
+            });
+        });
+        binding.washButton.setOnClickListener(v ->
+                ClothingPickers.pickWashMethod(this, catalog, method -> {
+                    viewModel.setWashMethod(catalog, method);
+                    showForm();
+                }));
+
+        binding.warmthMinus.setOnClickListener(v -> {
+            viewModel.changeWarmth(-1);
+            showForm();
+        });
+        binding.warmthPlus.setOnClickListener(v -> {
+            viewModel.changeWarmth(+1);
+            showForm();
+        });
+        binding.countMinus.setOnClickListener(v -> {
+            viewModel.changeCount(-1);
+            showForm();
+        });
+        binding.countPlus.setOnClickListener(v -> {
+            viewModel.changeCount(+1);
+            showForm();
+        });
+
+        // TextWatcher: 글자를 칠 때마다 불린다 → 메모를 ViewModel에 바로 저장 (화면 회전 대비)
+        binding.memoEdit.setText(viewModel.memo);
+        binding.memoEdit.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                viewModel.memo = s.toString();
+            }
+        });
+
+        binding.saveButton.setOnClickListener(v -> {
+            binding.saveButton.setEnabled(false); // 두 번 눌러 두 번 저장되지 않게
+            viewModel.save();
+        });
+        binding.cancelButton.setOnClickListener(v -> goBack());
+    }
+
+    private ClothingCatalog.SubType currentSubType() {
+        return viewModel.subTypeId != null ? catalog.subType(viewModel.subTypeId) : null;
+    }
+
+    private void pickSubType() {
+        if (viewModel.categoryId == null) {
+            return;
+        }
+        ClothingPickers.pickSubType(this, catalog, viewModel.categoryId, subType -> {
+            viewModel.setSubType(catalog, subType);
+            showForm();
+        }, null);
+    }
+
+    private void pickColor() {
+        ClothingCatalog.SubType subType = currentSubType();
+        if (subType == null) {
+            return;
+        }
+        ClothingCatalog.Material material = subType.material(viewModel.materialId);
+        ClothingPickers.pickColor(this, catalog, subType, material, color -> {
+            viewModel.colorId = color.id;
+            showForm();
+        }, null);
+    }
+
+    /** 입력 칸들을 ViewModel의 값(draft)으로 채운다. 값을 바꿀 때마다 다시 부른다. */
+    private void showForm() {
+        if (catalog == null) {
+            return;
+        }
+        ClothingCatalog.SubType subType = currentSubType();
+        ClothingCatalog.Material material = subType != null ? subType.material(viewModel.materialId) : null;
+        String notChosen = getString(R.string.item_not_chosen);
+
+        binding.categoryButton.setText(viewModel.categoryId != null
+                ? catalog.categoryName(viewModel.categoryId) : notChosen);
+        binding.subTypeButton.setText(subType != null ? subType.name : notChosen);
+        binding.subTypeButton.setEnabled(viewModel.categoryId != null);
+
+        ClothingCatalog.ColorInfo color = catalog.color(viewModel.colorId);
+        if (color != null) {
+            // 색 이름 앞에 그 색의 ● 표시
+            SpannableString label = new SpannableString("●  " + color.name);
+            label.setSpan(new ForegroundColorSpan(Color.parseColor(color.hex)), 0, 1,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            binding.colorButton.setText(label);
+        } else {
+            binding.colorButton.setText(notChosen);
+        }
+        binding.colorButton.setEnabled(subType != null);
+
+        binding.materialButton.setText(material != null ? material.name : notChosen);
+        binding.materialButton.setEnabled(subType != null && subType.materials.size() > 1);
+
+        binding.washButton.setText(viewModel.washMethod != null
+                ? catalog.washMethodName(viewModel.washMethod) : notChosen);
+        binding.washButton.setEnabled(subType != null);
+        if (material == null) {
+            binding.washHint.setText("");
+        } else if (viewModel.washManual) {
+            binding.washHint.setText(getString(R.string.item_wash_manual,
+                    catalog.washMethodName(material.washMethod)));
+        } else {
+            binding.washHint.setText(R.string.item_wash_auto);
+        }
+
+        // 보온 지수: 신발·액세서리는 보온 계산에서 빠지므로 숨긴다.
+        boolean showWarmth = subType != null && ClothingPickers.hasWarmth(subType);
+        binding.warmthRow.setVisibility(showWarmth ? View.VISIBLE : View.GONE);
+        if (showWarmth) {
+            binding.warmthText.setText(warmthText(subType, viewModel.warmthAdj));
+            binding.warmthMinus.setEnabled(viewModel.warmthAdj > -1
+                    && ClothingCatalog.warmth(subType, viewModel.warmthAdj) > 0);
+            binding.warmthPlus.setEnabled(viewModel.warmthAdj < 1);
+        }
+
+        // 수량은 새로 등록할 때만 (이미 있는 옷은 한 벌씩 따로 저장되어 있다)
+        binding.countRow.setVisibility(viewModel.isNew() ? View.VISIBLE : View.GONE);
+        binding.countText.setText(getString(R.string.item_count, viewModel.count));
+        binding.countMinus.setEnabled(viewModel.count > 1);
+        binding.countPlus.setEnabled(viewModel.count < ItemEditViewModel.MAX_COUNT);
+
+        // 저장 버튼: 빠진 값이 있으면 안내하고 막는다.
+        if (subType == null) {
+            binding.formHint.setText(R.string.item_need_subtype);
+        } else if (viewModel.colorId == null) {
+            binding.formHint.setText(R.string.item_need_color);
+        } else {
+            binding.formHint.setText("");
+        }
+        binding.saveButton.setEnabled(viewModel.canSave());
+    }
+
+    /** "5 (기본 4 +1)" 처럼 실제 보온 지수와 조정값 */
+    private String warmthText(ClothingCatalog.SubType subType, int adj) {
+        int value = ClothingCatalog.warmth(subType, adj);
+        if (adj == 0) {
+            return getString(R.string.item_warmth_default, value);
+        }
+        return getString(R.string.item_warmth_adjusted, value, subType.warmth,
+                adj > 0 ? "+" + adj : String.valueOf(adj));
+    }
+
+    /** 세부 종류 특성: 방풍 · 중간 레이어 가능 · 받쳐 입기 가능 · 항상 받쳐 입기 */
+    private String traitsText(ClothingCatalog.SubType subType) {
+        StringBuilder sb = new StringBuilder();
+        if (subType.windproof) addTrait(sb, R.string.trait_windproof);
+        if (subType.midLayer) addTrait(sb, R.string.trait_mid_layer);
+        if (subType.underOnly) {
+            addTrait(sb, R.string.trait_under_only);
+        } else if (subType.underLayer) {
+            addTrait(sb, R.string.trait_under_layer);
+        }
+        if (ClothingCatalog.LAYER_ALWAYS.equals(subType.layerUnder)) {
+            addTrait(sb, R.string.trait_always_layered);
+        } else if (ClothingCatalog.LAYER_WHEN_COLD.equals(subType.layerUnder)) {
+            addTrait(sb, R.string.trait_layered_when_cold);
+        }
+        return sb.length() > 0 ? sb.toString() : getString(R.string.trait_none);
+    }
+
+    private void addTrait(StringBuilder sb, int res) {
+        if (sb.length() > 0) {
+            sb.append(" · ");
+        }
+        sb.append(getString(res));
+    }
+}

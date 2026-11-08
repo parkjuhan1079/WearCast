@@ -34,6 +34,12 @@ public interface ClothingItemDao {
     @Delete
     void delete(ClothingItem item);
 
+    @Delete
+    void deleteItems(List<ClothingItem> items);
+
+    @Query("SELECT * FROM clothing_item WHERE id = :id")
+    LiveData<ClothingItem> observeById(long id);
+
     @Query("SELECT * FROM clothing_item ORDER BY id")
     LiveData<List<ClothingItem>> observeAll();
 

@@ -1,0 +1,415 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    옷 상세 / 등록·수정 화면.
+    detailLayout(상세)과 formLayout(입력) 중 하나만 보이게 바꿔 가며 쓴다.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    tools:context=".ui.ItemEditActivity">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        app:navigationContentDescription="@string/forecast_back"
+        app:navigationIcon="@drawable/ic_arrow_back"
+        tools:title="옷 상세" />
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="16dp">
+
+            <!-- ═════════════ 상세 ═════════════ -->
+            <LinearLayout
+                android:id="@+id/detailLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <!-- 이름 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:id="@+id/detailSwatch"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_marginEnd="16dp" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/detailName"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?attr/textAppearanceHeadlineSmall"
+                            tools:text="검정 패딩" />
+
+                        <TextView
+                            android:id="@+id/detailCategory"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            tools:text="아우터" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- 세탁 게이지 -->
+                <com.google.android.material.card.MaterialCardView
+                    style="?attr/materialCardViewElevatedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/item_gauge_title"
+                            android:textAppearance="?attr/textAppearanceTitleSmall" />
+
+                        <com.google.android.material.progressindicator.LinearProgressIndicator
+                            android:id="@+id/detailGauge"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:max="100" />
+
+                        <TextView
+                            android:id="@+id/detailGaugeText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            tools:text="0% · 깨끗함 · 권장 30회 입고 세탁" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 정보 -->
+                <com.google.android.material.card.MaterialCardView
+                    style="?attr/materialCardViewElevatedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/item_info_title"
+                            android:textAppearance="?attr/textAppearanceTitleSmall" />
+
+                        <TextView
+                            android:id="@+id/detailInfo"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:lineSpacingExtra="4dp"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            tools:text="세부 종류  패딩\n색  블랙\n소재  다운\n보온 지수  5" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 관리법 -->
+                <com.google.android.material.card.MaterialCardView
+                    style="?attr/materialCardViewElevatedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/item_care_title"
+                            android:textAppearance="?attr/textAppearanceTitleSmall" />
+
+                        <TextView
+                            android:id="@+id/detailCare"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:lineSpacingExtra="4dp"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            tools:text="세탁  손세탁 — 중성세제로 물세탁\n보관  압축하지 말고 걸어서" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 착용 기록 (착용 기록은 7단계 "이걸로 입을게"부터 쌓인다) -->
+                <com.google.android.material.card.MaterialCardView
+                    style="?attr/materialCardViewElevatedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/item_wear_title"
+                            android:textAppearance="?attr/textAppearanceTitleSmall" />
+
+                        <TextView
+                            android:id="@+id/detailWear"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:lineSpacingExtra="4dp"
+                            android:text="@string/item_wear_empty"
+                            android:textAppearance="?attr/textAppearanceBodyMedium" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/editButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/item_edit" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/deleteButton"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/delete" />
+            </LinearLayout>
+
+            <!-- ═════════════ 등록·수정 입력 ═════════════ -->
+            <LinearLayout
+                android:id="@+id/formLayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <!-- 한 줄 = 이름표 + 누르면 목록이 뜨는 버튼 -->
+                <LinearLayout style="@style/FormRow">
+
+                    <TextView
+                        style="@style/FormLabel"
+                        android:text="@string/item_field_category" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/categoryButton"
+                        style="@style/FormValueButton"
+                        tools:text="아우터" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/FormRow">
+
+                    <TextView
+                        style="@style/FormLabel"
+                        android:text="@string/item_field_subtype" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/subTypeButton"
+                        style="@style/FormValueButton"
+                        tools:text="패딩" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/FormRow">
+
+                    <TextView
+                        style="@style/FormLabel"
+                        android:text="@string/item_field_color" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/colorButton"
+                        style="@style/FormValueButton"
+                        tools:text="블랙" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/FormRow">
+
+                    <TextView
+                        style="@style/FormLabel"
+                        android:text="@string/item_field_material" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/materialButton"
+                        style="@style/FormValueButton"
+                        tools:text="다운" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/FormRow">
+
+                    <TextView
+                        style="@style/FormLabel"
+                        android:text="@string/item_field_wash" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/washButton"
+                        style="@style/FormValueButton"
+                        tools:text="손세탁" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/washHint"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="88dp"
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    tools:text="소재에 맞게 자동으로 정했어요" />
+
+                <!-- 보온 지수 ±1 (신발·액세서리는 숨김) -->
+                <LinearLayout
+                    android:id="@+id/warmthRow"
+                    style="@style/FormRow">
+
+                    <TextView
+                        style="@style/FormLabel"
+                        android:text="@string/item_field_warmth" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/warmthMinus"
+                        style="?attr/materialIconButtonOutlinedStyle"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/item_warmth_minus"
+                        android:padding="0dp"
+                        android:text="@string/onboarding_minus_symbol"
+                        android:textSize="18sp" />
+
+                    <TextView
+                        android:id="@+id/warmthText"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:textAppearance="?attr/textAppearanceTitleMedium"
+                        tools:text="5 (기본 5)" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/warmthPlus"
+                        style="?attr/materialIconButtonOutlinedStyle"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/item_warmth_plus"
+                        android:padding="0dp"
+                        android:text="@string/onboarding_plus_symbol"
+                        android:textSize="18sp" />
+                </LinearLayout>
+
+                <!-- 수량 (새로 등록할 때만) -->
+                <LinearLayout
+                    android:id="@+id/countRow"
+                    style="@style/FormRow">
+
+                    <TextView
+                        style="@style/FormLabel"
+                        android:text="@string/item_field_count" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/countMinus"
+                        style="?attr/materialIconButtonOutlinedStyle"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/onboarding_minus"
+                        android:padding="0dp"
+                        android:text="@string/onboarding_minus_symbol"
+                        android:textSize="18sp" />
+
+                    <TextView
+                        android:id="@+id/countText"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:textAppearance="?attr/textAppearanceTitleMedium"
+                        tools:text="1벌" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/countPlus"
+                        style="?attr/materialIconButtonOutlinedStyle"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/onboarding_plus"
+                        android:padding="0dp"
+                        android:text="@string/onboarding_plus_symbol"
+                        android:textSize="18sp" />
+                </LinearLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="?attr/textInputOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:hint="@string/item_field_memo">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/memoEdit"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="text"
+                        android:maxLength="50" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <TextView
+                    android:id="@+id/formHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    tools:text="색을 골라 주세요" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/saveButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/item_save" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/cancelButton"
+                    style="?attr/materialButtonOutlinedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/cancel" />
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

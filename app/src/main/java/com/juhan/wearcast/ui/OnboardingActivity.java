@@ -4,11 +4,7 @@ import android.Manifest;
 import android.app.TimePickerDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.Color;
 import android.os.Bundle;
-import android.text.SpannableString;
-import android.text.Spanned;
-import android.text.style.ForegroundColorSpan;
 import android.view.View;
 
 import androidx.activity.EdgeToEdge;
@@ -23,7 +19,6 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.juhan.wearcast.R;
 import com.juhan.wearcast.databinding.ActivityOnboardingBinding;
 import com.juhan.wearcast.domain.ClosetSetupRule;
@@ -31,7 +26,6 @@ import com.juhan.wearcast.domain.ClothingCatalog;
 import com.juhan.wearcast.util.LocationHelper;
 
 import java.time.LocalTime;
-import java.util.List;
 
 /**
  * 첫 실행 세팅 (PLAN 3.1절 0번): 1) 위치 권한 → 2) 기본 활동 시간 → 3) 기본 옷장 확인.
@@ -222,28 +216,15 @@ public class OnboardingActivity extends AppCompatActivity implements OnboardingC
             return;
         }
         ClosetDraft row = viewModel.getRows().get(position);
-        ClothingCatalog.Material material = catalog.material(row.subTypeId, row.materialId);
-        List<ClothingCatalog.ColorInfo> colors = catalog.colorsFor(material);
-
-        // 색 이름 앞에 그 색의 ● 표시를 붙인다 (Span = 글자 일부에만 색을 입히는 방법)
-        CharSequence[] labels = new CharSequence[colors.size()];
-        for (int i = 0; i < colors.size(); i++) {
-            ClothingCatalog.ColorInfo c = colors.get(i);
-            SpannableString label = new SpannableString("●  " + c.name);
-            label.setSpan(new ForegroundColorSpan(Color.parseColor(c.hex)), 0, 1,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            labels[i] = label;
-        }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(getString(R.string.onboarding_color_title,
-                        catalog.subType(row.subTypeId).name))
-                .setItems(labels, (dialog, which) -> {
-                    row.colorId = colors.get(which).id;
-                    row.checked = true;
-                    adapter.notifyItemChanged(position);
-                    updateSummary();
-                })
-                .show();
+        ClothingCatalog.SubType subType = catalog.subType(row.subTypeId);
+        ClothingCatalog.Material material = subType.material(row.materialId);
+        // 색 고르기 창은 옷 등록 화면과 같은 것을 쓴다 (ClothingPickers)
+        ClothingPickers.pickColor(this, catalog, subType, material, color -> {
+            row.colorId = color.id;
+            row.checked = true;
+            adapter.notifyItemChanged(position);
+            updateSummary();
+        }, null);
     }
 
     @Override
@@ -253,57 +234,32 @@ public class OnboardingActivity extends AppCompatActivity implements OnboardingC
         }
         ClosetDraft row = viewModel.getRows().get(position);
         ClothingCatalog.SubType subType = catalog.subType(row.subTypeId);
-        String[] labels = new String[subType.materials.size()];
-        for (int i = 0; i < labels.length; i++) {
-            ClothingCatalog.Material m = subType.materials.get(i);
-            labels[i] = m.name + " · " + catalog.washMethodName(m.washMethod);
-        }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(getString(R.string.onboarding_material_title, subType.name))
-                .setItems(labels, (dialog, which) -> {
-                    ClothingCatalog.Material picked = subType.materials.get(which);
-                    row.materialId = picked.id;
-                    // 예) 데님 자켓 → 울 자켓으로 바꾸면 "연청"은 고를 수 없는 색이 되므로 다시 고르게 한다.
-                    if (row.colorId != null && !catalog.isColorAllowed(picked, row.colorId)) {
-                        row.colorId = null;
-                    }
-                    adapter.notifyItemChanged(position);
-                    updateSummary();
-                })
-                .show();
+        ClothingPickers.pickMaterial(this, catalog, subType, picked -> {
+            row.materialId = picked.id;
+            // 예) 데님 자켓 → 울 자켓으로 바꾸면 "연청"은 고를 수 없는 색이 되므로 다시 고르게 한다.
+            if (row.colorId != null && !catalog.isColorAllowed(picked, row.colorId)) {
+                row.colorId = null;
+            }
+            adapter.notifyItemChanged(position);
+            updateSummary();
+        });
     }
 
-    /** "+ 다른 옷 추가": 대분류 → 세부 종류를 차례로 고른 뒤 바로 색 고르기 창을 연다. */
+    /**
+     * "+ 다른 옷 추가": 대분류 → 세부 종류를 차례로 고른 뒤 바로 색 고르기 창을 연다.
+     * 옷장 탭의 + 버튼(ItemEditActivity)도 같은 순서·같은 창(ClothingPickers)을 쓴다.
+     */
     private void pickCategoryToAdd() {
         if (catalog == null) {
             return;
         }
-        List<ClothingCatalog.Category> categories = catalog.getCategories();
-        String[] labels = new String[categories.size()];
-        for (int i = 0; i < labels.length; i++) {
-            labels[i] = categories.get(i).name;
-        }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.onboarding_add_category)
-                .setItems(labels, (dialog, which) -> pickSubTypeToAdd(categories.get(which).id))
-                .show();
-    }
-
-    private void pickSubTypeToAdd(String categoryId) {
-        List<ClothingCatalog.SubType> subTypes = catalog.subTypesOf(categoryId);
-        String[] labels = new String[subTypes.size()];
-        for (int i = 0; i < labels.length; i++) {
-            labels[i] = subTypes.get(i).name;
-        }
-        new MaterialAlertDialogBuilder(this)
-                .setTitle(catalog.categoryName(categoryId))
-                .setItems(labels, (dialog, which) -> {
-                    int position = viewModel.addRow(subTypes.get(which));
+        ClothingPickers.pickCategory(this, catalog, categoryId ->
+                ClothingPickers.pickSubType(this, catalog, categoryId, subType -> {
+                    int position = viewModel.addRow(subType);
                     adapter.notifyItemInserted(position);
                     binding.closetList.scrollToPosition(position);
                     updateSummary();
                     onPickColor(position);
-                })
-                .show();
+                }, null), null);
     }
 }
