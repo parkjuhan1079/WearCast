@@ -28,4 +28,15 @@
         <item name="iconGravity">end</item>
         <item name="icon">@drawable/ic_arrow_drop_down</item>
     </style>
+
+    <!-- 옷 상세의 게이지 버튼 3개 (가로로 같은 폭씩 나눠 갖는다) -->
+    <style name="GaugeButton" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">4dp</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:maxLines">1</item>
+    </style>
 </resources>

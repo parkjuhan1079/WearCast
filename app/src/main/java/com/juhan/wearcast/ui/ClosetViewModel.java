@@ -12,9 +12,12 @@ import com.juhan.wearcast.data.CatalogLoader;
 import com.juhan.wearcast.data.ClosetRepository;
 import com.juhan.wearcast.data.db.ClothingItem;
 import com.juhan.wearcast.domain.ClothingCatalog;
+import com.juhan.wearcast.domain.LaundryCalculator;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -37,14 +40,21 @@ public class ClosetViewModel extends AndroidViewModel {
      */
     private final MediatorLiveData<List<ClothingGroup>> groups = new MediatorLiveData<>();
 
+    /** 옷 id → 세탁 게이지·상태 (LaundryCalculator로 계산) */
+    private final LaundryStates states;
+
     public ClosetViewModel(@NonNull Application application) {
         super(application);
         repository = new ClosetRepository(application);
         items = repository.observeAll();
 
+        states = new LaundryStates(application, items, catalog);
+
         groups.addSource(items, value -> rebuild());
         groups.addSource(catalog, value -> rebuild());
         groups.addSource(category, value -> rebuild());
+        // 게이지가 바뀌면(착용 기록 추가·세탁하기) 목록을 다시 그린다.
+        groups.addSource(states, value -> rebuild());
 
         // assets 파일 읽기는 디스크 작업이라 백그라운드에서
         executor.execute(() -> catalog.postValue(CatalogLoader.getCatalog(application)));
@@ -66,6 +76,17 @@ public class ClosetViewModel extends AndroidViewModel {
 
     public LiveData<List<ClothingItem>> getItems() {
         return items;
+    }
+
+    /** 옷 id → 게이지·상태. 아직 계산 전이면 빈 Map */
+    public Map<Long, LaundryCalculator.Result> getStates() {
+        Map<Long, LaundryCalculator.Result> map = states.getValue();
+        return map != null ? map : new HashMap<>();
+    }
+
+    /** 화면이 다시 보일 때: 그사이 날짜가 바뀌었을 수 있어서 오늘 날짜로 다시 계산 */
+    public void refreshStates() {
+        states.refresh();
     }
 
     public LiveData<ClothingCatalog> getCatalog() {

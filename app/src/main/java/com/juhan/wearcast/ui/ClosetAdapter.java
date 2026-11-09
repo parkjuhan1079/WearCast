@@ -15,9 +15,12 @@ import com.juhan.wearcast.data.db.ClothingItem;
 import com.juhan.wearcast.databinding.ItemClosetGroupBinding;
 import com.juhan.wearcast.domain.BottomGrade;
 import com.juhan.wearcast.domain.ClothingCatalog;
+import com.juhan.wearcast.domain.LaundryCalculator;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 옷장 목록 어댑터. 한 줄 = 같은 종류·색·소재 묶음 ("흰 반팔 티 ×5").
@@ -34,16 +37,20 @@ public class ClosetAdapter extends RecyclerView.Adapter<ClosetAdapter.Holder> {
     private final List<ClothingGroup> groups = new ArrayList<>();
     private final Listener listener;
     private ClothingCatalog catalog;
+    /** 옷 id → 세탁 게이지·상태 */
+    private Map<Long, LaundryCalculator.Result> states = new HashMap<>();
 
     public ClosetAdapter(Listener listener) {
         this.listener = listener;
     }
 
     /** 새 목록으로 바꾸고 전체를 다시 그린다. */
-    public void submit(List<ClothingGroup> newGroups, ClothingCatalog newCatalog) {
+    public void submit(List<ClothingGroup> newGroups, ClothingCatalog newCatalog,
+                       Map<Long, LaundryCalculator.Result> newStates) {
         groups.clear();
         groups.addAll(newGroups);
         catalog = newCatalog;
+        states = newStates;
         notifyDataSetChanged();
     }
 
@@ -113,12 +120,12 @@ public class ClosetAdapter extends RecyclerView.Adapter<ClosetAdapter.Holder> {
     private void showStatus(ItemClosetGroupBinding b, ClothingGroup group, Context context) {
         ClothingItem first = group.first();
         if (!ClothingStatus.isManaged(first) || group.size() == 1) {
-            b.statusText.setText(ClothingStatus.labelRes(first));
+            b.statusText.setText(ClothingStatus.labelRes(states.get(first.id)));
             return;
         }
         int clean = 0;
         for (ClothingItem item : group.items) {
-            if (ClothingStatus.isClean(item)) {
+            if (ClothingStatus.isClean(states.get(item.id))) {
                 clean++;
             }
         }
@@ -140,7 +147,9 @@ public class ClosetAdapter extends RecyclerView.Adapter<ClosetAdapter.Holder> {
         for (int i = 0; i < group.size(); i++) {
             LinearProgressIndicator bar = new LinearProgressIndicator(context);
             bar.setMax(100);
-            bar.setProgress(ClothingStatus.gaugePercent(group.items.get(i)));
+            LaundryCalculator.Result r = states.get(group.items.get(i).id);
+            bar.setProgress(ClothingStatus.gaugePercent(r));
+            bar.setIndicatorColor(ClothingStatus.gaugeColor(context, r)); // 곧 세탁 주황, 세탁 필요 빨강
             // 가로 폭을 같은 비율(weight 1)로 나눠 갖는다.
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);

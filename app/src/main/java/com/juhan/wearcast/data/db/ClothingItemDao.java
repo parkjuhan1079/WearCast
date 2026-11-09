@@ -31,6 +31,10 @@ public interface ClothingItemDao {
     @Update
     void update(ClothingItem item);
 
+    /** 여러 벌을 한 번에 수정 (세탁 바구니의 "세탁하기") */
+    @Update
+    void updateAll(List<ClothingItem> items);
+
     @Delete
     void delete(ClothingItem item);
 

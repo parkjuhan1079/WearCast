@@ -18,6 +18,7 @@ import com.juhan.wearcast.R;
 import com.juhan.wearcast.data.db.ClothingItem;
 import com.juhan.wearcast.databinding.FragmentClosetBinding;
 import com.juhan.wearcast.domain.ClothingCatalog;
+import com.juhan.wearcast.domain.LaundryCalculator;
 
 import java.util.List;
 
@@ -110,7 +111,7 @@ public class ClosetFragment extends Fragment implements ClosetAdapter.Listener {
     }
 
     private void showGroups(List<ClothingGroup> groups) {
-        adapter.submit(groups, viewModel.getCatalog().getValue());
+        adapter.submit(groups, viewModel.getCatalog().getValue(), viewModel.getStates());
         binding.emptyText.setVisibility(groups.isEmpty() ? View.VISIBLE : View.GONE);
     }
 
@@ -125,9 +126,9 @@ public class ClosetFragment extends Fragment implements ClosetAdapter.Listener {
         // 여러 벌이면 몇 번째 옷을 볼지 고른다 (게이지는 한 벌마다 다르다).
         String[] labels = new String[group.size()];
         for (int i = 0; i < labels.length; i++) {
-            ClothingItem item = group.items.get(i);
+            LaundryCalculator.Result r = viewModel.getStates().get(group.items.get(i).id);
             labels[i] = getString(R.string.closet_pick_one_item, i + 1,
-                    getString(ClothingStatus.labelRes(item)), ClothingStatus.gaugePercent(item));
+                    getString(ClothingStatus.labelRes(r)), ClothingStatus.gaugePercent(r));
         }
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(groupName(group))
@@ -172,6 +173,12 @@ public class ClosetFragment extends Fragment implements ClosetAdapter.Listener {
         Intent intent = new Intent(requireContext(), ItemEditActivity.class);
         intent.putExtra(ItemEditActivity.EXTRA_ITEM_ID, item.id);
         startActivity(intent);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        viewModel.refreshStates(); // 날짜가 바뀌었으면 세탁 중 → 깨끗함 등을 다시 계산
     }
 
     @Override

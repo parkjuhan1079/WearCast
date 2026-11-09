@@ -9,7 +9,9 @@ import com.juhan.wearcast.data.db.ClothingItem;
 import com.juhan.wearcast.data.db.ClothingItemDao;
 import com.juhan.wearcast.data.db.WearRecord;
 import com.juhan.wearcast.data.db.WearRecordDao;
+import com.juhan.wearcast.domain.LaundryCalculator;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -88,6 +90,56 @@ public class ClosetRepository {
 
     public void update(ClothingItem item, OnDone onDone) {
         executor.execute(() -> {
+            dao.update(item);
+            done(onDone);
+        });
+    }
+
+    // ─────────────────────────── 세탁 (8단계) ───────────────────────────
+
+    /**
+     * 세탁 바구니의 "세탁하기": 고른 옷들을 세탁 중(드라이는 드라이 맡김)으로 바꾼다.
+     * 오늘이 마지막 세탁일이 되어 게이지가 0부터 다시 쌓이고, 손으로 바꾼 보정값도 0으로 돌린다.
+     */
+    public void wash(List<ClothingItem> items, LocalDate today, OnDone onDone) {
+        executor.execute(() -> {
+            for (ClothingItem item : items) {
+                item.status = LaundryCalculator.storedStatusAfterWash(item.washMethod);
+                item.statusDate = today.toString();
+                item.lastWashDate = today.toString();
+                item.gaugeOffset = 0;
+            }
+            dao.updateAll(items);
+            done(onDone);
+        });
+    }
+
+    /** 드라이 맡긴 옷 "찾아옴" → 사용 가능 (세탁일은 맡긴 날 그대로) */
+    public void pickUp(ClothingItem item, LocalDate today, OnDone onDone) {
+        executor.execute(() -> {
+            item.status = ClothingItem.STATUS_AVAILABLE;
+            item.statusDate = today.toString();
+            dao.update(item);
+            done(onDone);
+        });
+    }
+
+    /** 옷 상세의 "미리 세탁함": 이미 빨아서 깨끗하다 → 게이지 0, 바로 사용 가능 */
+    public void markWashed(ClothingItem item, LocalDate today, OnDone onDone) {
+        executor.execute(() -> {
+            item.status = ClothingItem.STATUS_AVAILABLE;
+            item.statusDate = today.toString();
+            item.lastWashDate = today.toString();
+            item.gaugeOffset = 0;
+            dao.update(item);
+            done(onDone);
+        });
+    }
+
+    /** "아직 괜찮아"·"게이지 조정": 보정값만 바꾼다 (값은 LaundryCalculator.offsetFor로 구한다) */
+    public void setGaugeOffset(ClothingItem item, double offset, OnDone onDone) {
+        executor.execute(() -> {
+            item.gaugeOffset = offset;
             dao.update(item);
             done(onDone);
         });

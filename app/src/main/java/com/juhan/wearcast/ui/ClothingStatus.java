@@ -1,13 +1,18 @@
 package com.juhan.wearcast.ui;
 
+import android.content.Context;
+
+import androidx.core.content.ContextCompat;
+
+import com.google.android.material.color.MaterialColors;
 import com.juhan.wearcast.R;
 import com.juhan.wearcast.data.db.ClothingItem;
+import com.juhan.wearcast.domain.ClothingCatalog;
+import com.juhan.wearcast.domain.LaundryCalculator;
 
 /**
- * 옷 한 벌의 세탁 게이지와 상태 글자.
- *
- * ⚠ 5단계에서는 표시할 자리만 만들었다. 게이지는 8단계(LaundryCalculator)에서
- *   "마지막 세탁 이후 착용 기록"으로 계산하도록 바꾼다. 지금은 항상 0%.
+ * 옷 한 벌의 세탁 게이지·상태를 화면에 보여주기 위한 도우미.
+ * 계산은 domain/LaundryCalculator가 하고(LaundryStates가 결과를 모아 둔다), 여기서는 글자·색만 정한다.
  */
 public final class ClothingStatus {
 
@@ -19,30 +24,64 @@ public final class ClothingStatus {
         return item.wearLimit > 0;
     }
 
-    /** 세탁 게이지 0~100(%). TODO 8단계: LaundryCalculator로 계산 */
-    public static int gaugePercent(ClothingItem item) {
-        return 0;
+    /** 세탁 게이지 0~100(%). 아직 계산 전이면 0 */
+    public static int gaugePercent(LaundryCalculator.Result r) {
+        return r != null ? r.gauge : 0;
     }
 
-    /** 사용할 수 있는(깨끗한) 옷인지. "깨끗 3" 개수 세기에 쓴다. 8단계에서 게이지 100% 미만 조건이 붙는다. */
-    public static boolean isClean(ClothingItem item) {
-        return ClothingItem.STATUS_AVAILABLE.equals(item.status);
+    /** 지금 입을 수 있는(깨끗함·곧 세탁) 옷인지. "깨끗 3" 개수 세기에 쓴다. */
+    public static boolean isClean(LaundryCalculator.Result r) {
+        return r == null || r.isWearable() || r.status == LaundryCalculator.Status.NOT_MANAGED;
     }
 
     /** 상태 글자 리소스 */
-    public static int labelRes(ClothingItem item) {
-        if (!isManaged(item)) {
-            return R.string.status_not_managed;
+    public static int labelRes(LaundryCalculator.Result r) {
+        if (r == null) {
+            return R.string.status_clean;
         }
-        switch (item.status) {
-            case ClothingItem.STATUS_WASHING:
+        switch (r.status) {
+            case NOT_MANAGED:
+                return R.string.status_not_managed;
+            case SOON:
+                return R.string.status_soon;
+            case NEEDS_WASH:
+                return R.string.status_needs_wash;
+            case WASHING:
                 return R.string.status_washing;
-            case ClothingItem.STATUS_DRY_CLEANING:
+            case DRY_CLEANING:
                 return R.string.status_dry_cleaning;
-            case ClothingItem.STATUS_AIRING:
+            case AIRING:
                 return R.string.status_airing;
             default:
                 return R.string.status_clean;
         }
+    }
+
+    /**
+     * 세탁 방법 + 소재별 설명. 예) "울코스 — 세탁망에 넣고 울코스", "드라이클리닝 (시즌 1~2회)".
+     * 사용자가 세탁 방법을 바꿨으면 소재 설명이 안 맞을 수 있어서 방법 이름만 보여준다.
+     */
+    public static String washText(ClothingCatalog catalog, ClothingItem item) {
+        String wash = catalog.washMethodName(item.washMethod);
+        ClothingCatalog.Material material = catalog.material(item.subType, item.material);
+        if (material != null && material.washMethod.equals(item.washMethod)
+                && material.washNote != null && !material.washNote.isEmpty()) {
+            // 설명이 방법 이름으로 시작하면("드라이클리닝 (시즌 1~2회)") 이름을 두 번 쓰지 않는다.
+            wash = material.washNote.startsWith(wash) ? material.washNote
+                    : wash + " — " + material.washNote;
+        }
+        return wash;
+    }
+
+    /** 게이지 바 색: 깨끗함은 기본 색, 곧 세탁은 주황, 세탁 필요는 빨강 */
+    public static int gaugeColor(Context context, LaundryCalculator.Result r) {
+        if (r != null && r.status == LaundryCalculator.Status.NEEDS_WASH) {
+            return ContextCompat.getColor(context, R.color.gauge_full);
+        }
+        if (r != null && r.status == LaundryCalculator.Status.SOON) {
+            return ContextCompat.getColor(context, R.color.gauge_soon);
+        }
+        return MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary,
+                ContextCompat.getColor(context, R.color.gauge_soon));
     }
 }

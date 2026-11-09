@@ -110,6 +110,32 @@
                             android:layout_marginTop="4dp"
                             android:textAppearance="?attr/textAppearanceBodyMedium"
                             tools:text="0% · 깨끗함 · 권장 30회 입고 세탁" />
+
+                        <!-- 손으로 고치기: 미리 세탁함(게이지 0) / 아직 괜찮아(70%) / 게이지 조정 -->
+                        <LinearLayout
+                            android:id="@+id/gaugeButtons"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/washedButton"
+                                style="@style/GaugeButton"
+                                android:text="@string/item_washed_already" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/stillOkButton"
+                                style="@style/GaugeButton"
+                                android:layout_marginStart="4dp"
+                                android:text="@string/item_still_ok" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/adjustGaugeButton"
+                                style="@style/GaugeButton"
+                                android:layout_marginStart="4dp"
+                                android:text="@string/item_adjust_gauge" />
+                        </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 

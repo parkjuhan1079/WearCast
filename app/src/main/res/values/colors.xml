@@ -20,4 +20,8 @@
 
     <!-- 확정한 코디 표시 배경 -->
     <color name="confirmed_background">#FFE8F5E9</color>
+
+    <!-- 세탁 게이지: 곧 세탁(80%) 주황, 세탁 필요(100%) 빨강 -->
+    <color name="gauge_soon">#FFFB8C00</color>
+    <color name="gauge_full">#FFE53935</color>
 </resources>

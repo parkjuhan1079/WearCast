@@ -92,6 +92,8 @@
 
     <!-- 옷 상태 -->
     <string name="status_clean">깨끗함</string>
+    <string name="status_soon">곧 세탁</string>
+    <string name="status_needs_wash">세탁 필요</string>
     <string name="status_washing">세탁 중</string>
     <string name="status_dry_cleaning">드라이 맡김</string>
     <string name="status_airing">환기 중</string>
@@ -122,6 +124,17 @@
     <string name="item_care_title">관리법</string>
     <string name="item_care_wash">세탁</string>
     <string name="item_care_storage">보관</string>
+    <string name="item_care_dry">건조</string>
+    <string name="item_care_dry_days">세탁 후 %1$d일이면 다시 입을 수 있어요 (습도 80%% 이상이면 +1일)</string>
+    <string name="item_care_dry_cleaning">세탁소에서 찾아오면 바로 입을 수 있어요</string>
+    <string name="item_ready_date">%1$s에 깨끗해져요</string>
+    <string name="item_washed_already">미리 세탁함</string>
+    <string name="item_still_ok">아직 괜찮아</string>
+    <string name="item_adjust_gauge">게이지 조정</string>
+    <string name="item_adjust_gauge_message">지금 이 옷의 세탁 게이지를 골라 주세요. 다음에 입으면 여기서부터 다시 올라가요.</string>
+    <string name="item_adjust_save">저장</string>
+    <string name="item_washed_toast">세탁했어요. 게이지가 0%%가 됐어요</string>
+    <string name="item_still_ok_toast">게이지를 70%%로 낮췄어요</string>
     <string name="item_wear_title">착용 기록</string>
     <string name="item_wear_empty">아직 착용 기록이 없어요. 오늘의 코디에서 "이걸로 입을게"를 누르면 쌓여요.</string>
     <string name="item_wear_count">총 %1$d번 입었어요</string>
@@ -216,4 +229,28 @@
     <string name="forecast_feels">체감 %1$d°</string>
     <string name="forecast_pop">☔ %1$d%%</string>
     <string name="forecast_wind">💨 %1$.1fm/s</string>
+
+    <!-- 세탁 바구니 (8단계) -->
+    <string name="laundry_group_machine">세탁기</string>
+    <string name="laundry_group_wool">울·손세탁</string>
+    <string name="laundry_group_dry">드라이</string>
+    <string name="laundry_section_washing">세탁 중</string>
+    <string name="laundry_section_dry_cleaning">드라이 맡김</string>
+    <string name="laundry_header">%1$s · %2$d벌</string>
+    <string name="laundry_select_all">모두 선택</string>
+    <string name="laundry_status_gauge">%1$s · %2$d%%</string>
+    <string name="laundry_status_ready">%1$s · %2$s에 깨끗해져요</string>
+    <string name="laundry_pick_up">찾아옴</string>
+    <string name="laundry_picked_up">찾아왔어요. 이제 깨끗함이에요</string>
+    <string name="laundry_wash">세탁하기</string>
+    <string name="laundry_wash_count">세탁하기 (%1$d벌)</string>
+    <string name="laundry_wash_done">%1$d벌을 세탁했어요</string>
+    <string name="laundry_empty">세탁할 옷이 없어요.\n곧 세탁·세탁 필요인 옷이 여기에 모여요.</string>
+    <string name="laundry_advice_wash">오늘 빨래 추천</string>
+    <string name="laundry_advice_wash_but_hard">빨래가 쌓였지만 오늘은 건조가 어려워요</string>
+    <string name="laundry_advice_ok">아직 빨래하지 않아도 괜찮아요</string>
+    <string name="laundry_hard_to_dry">· 비나 높은 습도 때문에 오늘은 잘 안 말라요</string>
+    <string name="laundry_next_dry_day">· %1$s이 건조하기 좋아요</string>
+    <string name="laundry_no_dry_day">· 예보 기간에는 건조하기 좋은 날이 없어요</string>
+    <string name="laundry_humid_tip">· 실내에서 말릴 땐 제습기·선풍기를 같이 쓰세요</string>
 </resources>

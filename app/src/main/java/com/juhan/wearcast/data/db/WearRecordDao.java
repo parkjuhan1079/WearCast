@@ -83,7 +83,16 @@ public abstract class WearRecordDao {
     @Query("SELECT * FROM wear_record_item WHERE recordId = :recordId")
     public abstract List<WearRecordItem> getItemsOf(long recordId);
 
-    /** 이 옷이 들어간 기록들 (게이지 계산·착용 기록 표시용) */
+    /**
+     * 모든 기록 + 입은 옷들 (세탁 게이지 계산용).
+     * 게이지는 "마지막 세탁 이후" 기록으로 계산하는데, 패딩처럼 30번 입어야 하는 옷은
+     * 몇 달 전 기록도 필요해서 전부 읽는다. 기록을 고치거나 지우면 새 목록이 와서 게이지가 다시 계산된다.
+     */
+    @Transaction
+    @Query("SELECT * FROM wear_record ORDER BY date, seq")
+    public abstract LiveData<List<RecordWithItems>> observeAllWithItems();
+
+    /** 이 옷이 들어간 기록들 (옷 상세의 착용 기록 표시용) */
     @Query("SELECT wear_record.* FROM wear_record "
             + "INNER JOIN wear_record_item ON wear_record.id = wear_record_item.recordId "
             + "WHERE wear_record_item.itemId = :itemId ORDER BY date, seq")

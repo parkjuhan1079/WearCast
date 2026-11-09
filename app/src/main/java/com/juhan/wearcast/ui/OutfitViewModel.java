@@ -20,6 +20,7 @@ import com.juhan.wearcast.data.db.WearRecord;
 import com.juhan.wearcast.data.db.WearRecordItem;
 import com.juhan.wearcast.domain.ClothingCatalog;
 import com.juhan.wearcast.domain.Garment;
+import com.juhan.wearcast.domain.LaundryCalculator;
 import com.juhan.wearcast.domain.OutfitRecommender;
 import com.juhan.wearcast.domain.WeatherAnalyzer;
 import com.juhan.wearcast.domain.WeatherWarning;
@@ -115,6 +116,8 @@ public class OutfitViewModel extends AndroidViewModel {
     private final LiveData<List<ClothingItem>> items;
     private final LiveData<List<RecordWithItems>> records;
     private final MutableLiveData<ClothingCatalog> catalog = new MutableLiveData<>();
+    /** 옷 id → 세탁 게이지·상태 */
+    private final LaundryStates laundry;
 
     // 입력 값 (기본 활동 시간은 첫 실행 세팅에서 정한 값)
     private final MutableLiveData<LocalTime> start = new MutableLiveData<>();
@@ -156,6 +159,9 @@ public class OutfitViewModel extends AndroidViewModel {
         });
         display.addSource(records, v -> recompute());
         display.addSource(catalog, v -> recompute());
+        // 세탁 게이지·상태가 바뀌면(세탁하기, 착용 기록 수정 등) 다시 추천
+        laundry = new LaundryStates(application, items, catalog);
+        display.addSource(laundry, v -> recompute());
         display.addSource(start, v -> resetChoice());
         display.addSource(end, v -> resetChoice());
         display.addSource(indoor, v -> resetChoice());
@@ -335,11 +341,12 @@ public class OutfitViewModel extends AndroidViewModel {
         List<ClothingItem> closet = items.getValue();
         List<RecordWithItems> saved = records.getValue();
         ClothingCatalog c = catalog.getValue();
+        Map<Long, LaundryCalculator.Result> states = laundry.getValue();
         LocalTime from = start.getValue();
         LocalTime to = end.getValue();
         confirmedRecordId = null;
-        if (data == null || closet == null || saved == null || c == null || from == null
-                || to == null) {
+        if (data == null || closet == null || saved == null || c == null || states == null
+                || from == null || to == null) {
             display.setValue(Display.simple(State.LOADING, false, null, new ArrayList<>()));
             return;
         }
@@ -358,7 +365,7 @@ public class OutfitViewModel extends AndroidViewModel {
         }
         List<WeatherWarning> warnings = WeatherAnalyzer.activityWarnings(summary);
 
-        List<Garment> garments = toGarments(closet, c);
+        List<Garment> garments = toGarments(closet, c, states);
         Map<Long, Garment> byId = new HashMap<>();
         for (Garment g : garments) {
             byId.put(g.id, g);
@@ -428,18 +435,23 @@ public class OutfitViewModel extends AndroidViewModel {
         return minutes / 60.0;
     }
 
-    /** DB의 옷(ClothingItem) → 추천 로직용 옷(Garment) */
-    static List<Garment> toGarments(List<ClothingItem> closet, ClothingCatalog catalog) {
+    /**
+     * DB의 옷(ClothingItem) + 세탁 계산 결과 → 추천 로직용 옷(Garment).
+     * 추천은 깨끗하고 게이지 80% 미만인 옷부터 쓰고, 모자라면 곧 세탁 → 세탁 필요 순으로 넓힌다.
+     * 같은 옷 여러 벌이면 게이지 낮은 것부터 고른다. (둘 다 domain/OutfitRecommender에 있다)
+     */
+    static List<Garment> toGarments(List<ClothingItem> closet, ClothingCatalog catalog,
+                                    Map<Long, LaundryCalculator.Result> states) {
         List<Garment> list = new ArrayList<>();
         for (ClothingItem item : closet) {
             ClothingCatalog.SubType subType = catalog.subType(item.subType);
             if (subType == null) {
                 continue; // 표에 없는 종류(예전 데이터)는 건너뛴다
             }
-            // 같은 옷 여러 벌이면 게이지 낮은 것부터 고르는 구조는 domain에 있다.
-            // TODO 8단계: gaugePercent가 LaundryCalculator로 계산되면 자동으로 반영된다 (지금은 0)
+            LaundryCalculator.Result r = states.get(item.id);
             list.add(new Garment(item.id, subType, item.color, item.material, item.warmthAdj,
-                    ClothingStatus.gaugePercent(item), stateOf(item), item.washMethod));
+                    ClothingStatus.gaugePercent(r), LaundryStates.garmentState(r),
+                    item.washMethod));
         }
         return list;
     }
@@ -477,16 +489,9 @@ public class OutfitViewModel extends AndroidViewModel {
         return new WornOutfit(date, outer, mid, top, under, bottom, bottomUnder, shoes, accs);
     }
 
-    private static Garment.State stateOf(ClothingItem item) {
-        switch (item.status) {
-            case ClothingItem.STATUS_AIRING:
-                return Garment.State.AIRING;
-            case ClothingItem.STATUS_WASHING:
-            case ClothingItem.STATUS_DRY_CLEANING:
-                return Garment.State.UNAVAILABLE;
-            default:
-                return Garment.State.CLEAN;
-        }
+    /** 화면이 다시 보일 때: 날짜가 바뀌었으면 세탁 중 → 깨끗함 등을 다시 계산 */
+    public void refreshLaundry() {
+        laundry.refresh();
     }
 
     @Override

@@ -409,6 +409,12 @@ public class OutfitFragment extends Fragment {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        viewModel.refreshLaundry(); // 날짜가 바뀌었으면 세탁 상태를 다시 계산
+    }
+
+    @Override
     public void onDestroyView() {
         super.onDestroyView();
         // Fragment보다 화면(View)이 먼저 사라지므로, 사라진 화면을 붙잡고 있지 않게 비운다.

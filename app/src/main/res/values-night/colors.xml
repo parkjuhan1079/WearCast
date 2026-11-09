@@ -7,4 +7,6 @@
     <color name="colder_text">#FF90CAF9</color>
     <color name="warmer_text">#FFFFB74D</color>
     <color name="confirmed_background">#FF1B5E20</color>
+    <color name="gauge_soon">#FFFFB74D</color>
+    <color name="gauge_full">#FFEF9A9A</color>
 </resources>

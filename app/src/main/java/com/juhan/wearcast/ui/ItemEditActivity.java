@@ -8,6 +8,8 @@ import android.text.Spanned;
 import android.text.TextWatcher;
 import android.text.style.ForegroundColorSpan;
 import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
@@ -18,12 +20,14 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.slider.Slider;
 import com.juhan.wearcast.R;
 import com.juhan.wearcast.data.db.ClothingItem;
 import com.juhan.wearcast.data.db.WearRecord;
 import com.juhan.wearcast.databinding.ActivityItemEditBinding;
 import com.juhan.wearcast.domain.BottomGrade;
 import com.juhan.wearcast.domain.ClothingCatalog;
+import com.juhan.wearcast.domain.LaundryCalculator;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -85,6 +89,8 @@ public class ItemEditActivity extends AppCompatActivity {
             viewModel.getItem().observe(this, this::onItemChanged);
             viewModel.getEditing().observe(this, editing -> render());
             viewModel.getWearRecords().observe(this, this::showWearRecords);
+            // 게이지가 다시 계산되면(미리 세탁함·게이지 조정 등) 상세를 다시 그린다
+            viewModel.getLaundry().observe(this, states -> render());
             render();
             if (viewModel.isNew() && !viewModel.pickersShown) {
                 viewModel.pickersShown = true;
@@ -161,6 +167,43 @@ public class ItemEditActivity extends AppCompatActivity {
                     .setPositiveButton(R.string.delete, (d, w) -> viewModel.delete())
                     .show();
         });
+
+        // 세탁 게이지 손으로 고치기 (기능 8번)
+        binding.washedButton.setOnClickListener(v -> {
+            viewModel.markWashed();
+            Toast.makeText(this, R.string.item_washed_toast, Toast.LENGTH_SHORT).show();
+        });
+        binding.stillOkButton.setOnClickListener(v -> {
+            viewModel.markStillOk();
+            Toast.makeText(this, R.string.item_still_ok_toast, Toast.LENGTH_SHORT).show();
+        });
+        binding.adjustGaugeButton.setOnClickListener(v -> showGaugeDialog());
+    }
+
+    /** 게이지 조정: 슬라이더로 0~100%를 골라 저장한다. */
+    private void showGaugeDialog() {
+        Slider slider = new Slider(this);
+        slider.setValueFrom(0);
+        slider.setValueTo(100);
+        slider.setStepSize(5);
+        // 지금 게이지를 5% 단위로 맞춰서 처음 위치로 (stepSize와 안 맞으면 Slider가 오류를 낸다)
+        int now = ClothingStatus.gaugePercent(viewModel.laundryResult());
+        slider.setValue(Math.round(now / 5f) * 5);
+        slider.setLabelFormatter(value -> Math.round(value) + "%");
+
+        FrameLayout box = new FrameLayout(this);
+        int pad = Math.round(24 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad / 2, pad, 0);
+        box.addView(slider);
+
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.item_adjust_gauge)
+                .setMessage(R.string.item_adjust_gauge_message)
+                .setView(box)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.item_adjust_save,
+                        (d, w) -> viewModel.setGauge(Math.round(slider.getValue())))
+                .show();
     }
 
     private void showDetail(ClothingItem item) {
@@ -172,16 +215,26 @@ public class ItemEditActivity extends AppCompatActivity {
         binding.detailCategory.setText(catalog.categoryName(item.category));
         binding.detailSwatch.setBackground(OnboardingClosetAdapter.makeSwatch(this, color));
 
-        // 세탁 게이지 (8단계 전까지 0%)
+        // 세탁 게이지 (착용 기록으로 계산한 값 + 보정값)
         if (ClothingStatus.isManaged(item)) {
-            int gauge = ClothingStatus.gaugePercent(item);
+            LaundryCalculator.Result r = viewModel.laundryResult();
+            int gauge = ClothingStatus.gaugePercent(r);
             binding.detailGauge.setVisibility(View.VISIBLE);
             binding.detailGauge.setProgress(gauge);
-            binding.detailGaugeText.setText(getString(R.string.item_gauge_text, gauge,
-                    getString(ClothingStatus.labelRes(item)), item.wearLimit));
+            binding.detailGauge.setIndicatorColor(ClothingStatus.gaugeColor(this, r));
+            String text = getString(R.string.item_gauge_text, gauge,
+                    getString(ClothingStatus.labelRes(r)), item.wearLimit);
+            if (r != null && r.readyDate != null) {
+                // 세탁 중: "11월 10일 (화)에 깨끗해져요"
+                text += "\n" + getString(R.string.item_ready_date,
+                        r.readyDate.format(DATE_FORMAT));
+            }
+            binding.detailGaugeText.setText(text);
+            binding.gaugeButtons.setVisibility(View.VISIBLE);
         } else {
             binding.detailGauge.setVisibility(View.GONE);
             binding.detailGaugeText.setText(R.string.item_gauge_not_managed);
+            binding.gaugeButtons.setVisibility(View.GONE);
         }
 
         // 정보: "이름표  값" 한 줄씩
@@ -213,19 +266,23 @@ public class ItemEditActivity extends AppCompatActivity {
         // 관리법: 세탁 방법(+ 소재별 설명), 보관법
         StringBuilder care = new StringBuilder();
         if (ClothingStatus.isManaged(item)) {
-            String wash = catalog.washMethodName(item.washMethod);
-            if (material != null && material.washMethod.equals(item.washMethod)
-                    && material.washNote != null && !material.washNote.isEmpty()) {
-                // 설명이 방법 이름으로 시작하면("드라이클리닝 (시즌 1~2회)") 이름을 두 번 쓰지 않는다.
-                wash = material.washNote.startsWith(wash)
-                        ? material.washNote : wash + " — " + material.washNote;
-            }
-            appendLine(care, R.string.item_care_wash, wash);
+            appendLine(care, R.string.item_care_wash, ClothingStatus.washText(catalog, item));
+            // 건조 기간: 세탁기 1일 / 울·손세탁·패딩 2일 / 드라이는 찾아올 때까지 (습도 80% 이상 +1일)
+            appendLine(care, R.string.item_care_dry, dryText(item));
         }
         if (subType != null) {
             appendLine(care, R.string.item_care_storage, subType.storageFor(material));
         }
         binding.detailCare.setText(care);
+    }
+
+    /** "세탁 후 1일이면 말라요 (습도 80% 이상이면 +1일)" / 드라이는 "찾아오면 바로 입을 수 있어요" */
+    private String dryText(ClothingItem item) {
+        if (LaundryCalculator.WASH_DRY.equals(item.washMethod)) {
+            return getString(R.string.item_care_dry_cleaning);
+        }
+        int days = LaundryCalculator.dryingDays(LaundryStates.toItem(item, catalog), null);
+        return getString(R.string.item_care_dry_days, days);
     }
 
     private void appendLine(StringBuilder sb, int labelRes, String value) {

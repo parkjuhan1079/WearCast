@@ -36,6 +36,11 @@ public class WearRecordRepository {
         return dao.observeWithItemsSince(from.toString());
     }
 
+    /** 모든 기록 + 입은 옷 (세탁 게이지 계산용) */
+    public LiveData<List<RecordWithItems>> observeAll() {
+        return dao.observeAllWithItems();
+    }
+
     /** "이걸로 입을게": 하루 순번을 붙여 기록과 옷을 함께 저장한다. */
     public void saveOutfit(WearRecord record, List<WearRecordItem> items,
                            ClosetRepository.OnDone onDone) {

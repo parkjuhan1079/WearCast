@@ -2,6 +2,8 @@ package com.juhan.wearcast.data;
 
 import android.content.Context;
 
+import androidx.lifecycle.LiveData;
+
 import com.juhan.wearcast.data.db.AppDatabase;
 import com.juhan.wearcast.data.db.DailyWeather;
 import com.juhan.wearcast.data.db.DailyWeatherDao;
@@ -46,6 +48,11 @@ public class DailyWeatherRepository {
     public DailyWeatherRepository(Context context) {
         appContext = context.getApplicationContext();
         dao = AppDatabase.getInstance(context).dailyWeatherDao();
+    }
+
+    /** from 날짜 이후의 하루 날씨 기록 (LiveData라서 메인 스레드에서 불러도 된다) */
+    public LiveData<List<DailyWeather>> observeSince(LocalDate from) {
+        return dao.observeSince(from.toString());
     }
 
     /**

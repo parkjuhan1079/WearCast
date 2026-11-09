@@ -10,12 +10,16 @@ import androidx.lifecycle.MutableLiveData;
 import com.juhan.wearcast.data.CatalogLoader;
 import com.juhan.wearcast.data.ClosetRepository;
 import com.juhan.wearcast.data.db.ClothingItem;
+import com.juhan.wearcast.data.db.RecordWithItems;
 import com.juhan.wearcast.data.db.WearRecord;
 import com.juhan.wearcast.domain.ClothingCatalog;
+import com.juhan.wearcast.domain.LaundryCalculator;
+import com.juhan.wearcast.util.Clock;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -56,10 +60,55 @@ public class ItemEditViewModel extends AndroidViewModel {
     public int count = 1;
     public String memo = "";
 
+    /** 옷 id → 세탁 게이지·상태 (옷장 전체를 계산하고 그중 이 옷 것만 쓴다) */
+    private final LaundryStates laundry;
+
     public ItemEditViewModel(@NonNull Application application) {
         super(application);
         repository = new ClosetRepository(application);
+        laundry = new LaundryStates(application, repository.observeAll(), catalog);
         executor.execute(() -> catalog.postValue(CatalogLoader.getCatalog(application)));
+    }
+
+    public LiveData<Map<Long, LaundryCalculator.Result>> getLaundry() {
+        return laundry;
+    }
+
+    /** 이 옷의 게이지·상태. 아직 계산 전이면 null */
+    public LaundryCalculator.Result laundryResult() {
+        Map<Long, LaundryCalculator.Result> map = laundry.getValue();
+        return map != null ? map.get(itemId) : null;
+    }
+
+    // ─────────────────────────── 세탁 (8단계) ───────────────────────────
+
+    /** "미리 세탁함": 이미 빨았다 → 게이지 0, 사용 가능 */
+    public void markWashed() {
+        ClothingItem current = item != null ? item.getValue() : null;
+        if (current != null) {
+            repository.markWashed(current, Clock.today(), null);
+        }
+    }
+
+    /** "아직 괜찮아": 게이지를 70%로 */
+    public void markStillOk() {
+        setGauge(LaundryCalculator.STILL_OK_GAUGE);
+    }
+
+    /**
+     * "게이지 조정": 게이지가 target(%)이 되도록 보정값을 저장한다.
+     * 착용 기록으로 계산한 값은 그대로 두고 차이만 저장하므로, 그 뒤에 입으면 거기서부터 다시 쌓인다.
+     */
+    public void setGauge(int target) {
+        ClothingItem current = item != null ? item.getValue() : null;
+        ClothingCatalog c = catalog.getValue();
+        List<RecordWithItems> records = laundry.getRecords();
+        if (current == null || c == null || records == null) {
+            return;
+        }
+        double offset = LaundryCalculator.offsetFor(target, LaundryStates.toItem(current, c),
+                LaundryStates.wearsOf(current.id, records), Clock.today());
+        repository.setGaugeOffset(current, offset, null);
     }
 
     /** 화면이 처음 열릴 때 한 번만: itemId가 0이면 새 옷 등록, 아니면 그 옷의 상세. */
