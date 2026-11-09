@@ -17,4 +17,7 @@
     <!-- 어제보다 추워요 / 더워요 글자색 -->
     <color name="colder_text">#FF1565C0</color>
     <color name="warmer_text">#FFE65100</color>
+
+    <!-- 확정한 코디 표시 배경 -->
+    <color name="confirmed_background">#FFE8F5E9</color>
 </resources>

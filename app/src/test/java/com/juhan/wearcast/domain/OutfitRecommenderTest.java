@@ -66,11 +66,16 @@ public class OutfitRecommenderTest {
 
     private static OutfitRecommender.Conditions cond(WeatherAnalyzer.Summary s, double hours,
                                                      boolean indoor) {
-        return new OutfitRecommender.Conditions(s, hours, indoor, false, false);
+        return new OutfitRecommender.Conditions(s, hours, indoor, false, false, DAY);
     }
 
+    /** 공통 안내(r.notes)나 1순위 코디의 안내(best().notes)에 글자가 있는지 */
     private static boolean hasNote(OutfitRecommender.Result r, String text) {
-        for (String note : r.notes) {
+        List<String> all = new ArrayList<>(r.notes);
+        if (r.best() != null) {
+            all.addAll(r.best().notes);
+        }
+        for (String note : all) {
             if (note.contains(text)) {
                 return true;
             }

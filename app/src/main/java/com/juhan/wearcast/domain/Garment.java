@@ -33,9 +33,19 @@ public class Garment {
     /** 세탁 게이지 0~100+ (%) */
     public final int gauge;
     public final State state;
+    /** 세탁 방법 MACHINE / WOOL / HAND / DRY / NONE ("냄새 배는 곳" 보정에 쓴다) */
+    public final String washMethod;
 
+    /** 세탁 방법은 소재의 기본값으로 정한다 (테스트에서 주로 쓴다) */
     public Garment(long id, ClothingCatalog.SubType subType, String color, String material,
                    int warmthAdj, int gauge, State state) {
+        this(id, subType, color, material, warmthAdj, gauge, state,
+                defaultWashMethod(subType, material));
+    }
+
+    /** DB의 옷처럼 사용자가 세탁 방법을 바꿨을 수 있으면 직접 넘긴다 */
+    public Garment(long id, ClothingCatalog.SubType subType, String color, String material,
+                   int warmthAdj, int gauge, State state, String washMethod) {
         this.id = id;
         this.subType = subType;
         this.color = color;
@@ -45,6 +55,12 @@ public class Garment {
         this.bottomGrade = BottomGrade.of(subType, material, warmthAdj);
         this.gauge = gauge;
         this.state = state;
+        this.washMethod = washMethod;
+    }
+
+    private static String defaultWashMethod(ClothingCatalog.SubType subType, String material) {
+        ClothingCatalog.Material m = subType.material(material);
+        return m != null ? m.washMethod : null;
     }
 
     public String category() {
@@ -54,6 +70,11 @@ public class Garment {
     /** 같은 종류·색·소재·두께면 입었을 때 차이가 없는 "같은 옷"이다. */
     String sameKindKey() {
         return subType.id + "|" + color + "|" + material + "|" + warmthAdj;
+    }
+
+    /** 같은 종류·색 (신선도 "같은 종류·색을 어제 입음"에 쓴다) */
+    String kindColorKey() {
+        return subType.id + "|" + color;
     }
 
     @Override

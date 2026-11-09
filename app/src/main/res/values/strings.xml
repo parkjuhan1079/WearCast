@@ -179,6 +179,32 @@
     <string name="outfit_bottom_thermal_shift">범위 −6°</string>
     <string name="outfit_bottom_range">%1$s %2$s</string>
     <string name="outfit_next_day">다음 날 %1$s</string>
+    <string name="outfit_tomorrow_title">내일 코디 · %1$s</string>
+    <string name="outfit_tomorrow_desc">오늘 활동 시간이 지나서, 내일 같은 활동 시간의 예보로 추천해요.</string>
+    <string name="outfit_no_forecast">이 날짜·시간의 예보가 아직 없어요. 활동 시간을 바꿔 보세요.</string>
+    <string name="outfit_empty">입을 수 있는 상의나 하의가 없어요. 아래 안내를 확인해 주세요.</string>
+    <string name="outfit_rank_1">1순위</string>
+    <string name="outfit_rank_2">2순위</string>
+    <string name="outfit_rank_3">3순위</string>
+    <string name="outfit_reroll">다시 추천</string>
+    <string name="outfit_confirm">이걸로 입을게</string>
+    <string name="outfit_unconfirm">다시 고르기</string>
+    <string name="outfit_confirmed_badge">✓ 이걸로 입기로 했어요</string>
+    <string name="outfit_confirmed_title">확정한 코디</string>
+    <string name="outfit_tap_to_swap">옷을 누르면 다른 옷으로 바꿀 수 있어요</string>
+    <string name="outfit_edited">직접 바꾼 코디예요 · 순위를 누르면 추천으로 돌아가요</string>
+    <string name="outfit_confirmed_toast">착용 기록에 저장했어요</string>
+    <string name="outfit_unconfirm_title">확정을 취소할까요?</string>
+    <string name="outfit_unconfirm_message">저장한 착용 기록이 지워지고 다시 추천을 볼 수 있어요.</string>
+    <string name="outfit_swap_title">%1$s 바꾸기</string>
+    <string name="outfit_swap_none">없음 (빼기)</string>
+    <string name="outfit_swap_empty">바꿀 수 있는 다른 옷이 없어요</string>
+    <string name="outfit_swap_suffix_airing">%1$s · 환기 중</string>
+    <string name="outfit_swap_suffix_gauge">%1$s · 게이지 %2$d%%</string>
+    <string name="slot_shoes">신발</string>
+    <string name="slot_acc">액세서리</string>
+    <string name="slot_bottom_under">하의 내의</string>
+    <string name="outfit_date">M월 d일 (E)</string>
 
     <!-- 시간별 날씨 화면 -->
     <string name="title_forecast">시간별 날씨</string>

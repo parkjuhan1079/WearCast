@@ -6,4 +6,5 @@
     <color name="rain_text">#FF90CAF9</color>
     <color name="colder_text">#FF90CAF9</color>
     <color name="warmer_text">#FFFFB74D</color>
+    <color name="confirmed_background">#FF1B5E20</color>
 </resources>

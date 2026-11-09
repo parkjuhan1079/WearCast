@@ -29,6 +29,8 @@ public class WearRecordItem {
     public static final String ROLE_TOP = "TOP";
     public static final String ROLE_INNER = "INNER";
     public static final String ROLE_BOTTOM = "BOTTOM";
+    /** 바지 안에 받쳐 입은 하의 발열 내의 (INNER와 나눠야 "겉 상의를 받쳐 입음"을 바르게 판단한다) */
+    public static final String ROLE_BOTTOM_INNER = "BOTTOM_INNER";
     public static final String ROLE_SHOES = "SHOES";
     public static final String ROLE_ACC = "ACC";
 

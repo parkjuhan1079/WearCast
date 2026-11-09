@@ -120,6 +120,16 @@ public final class WeatherAnalyzer {
         return summarize(slice(hourly, from, to, now));
     }
 
+    /**
+     * 그 날의 활동 시간이 이미 다 지났는지. 지났으면 코디 화면이 "내일 코디"를 보여준다.
+     * 자정을 넘기는 활동(22:00~02:00)은 다음 날 02:00이 끝이다.
+     */
+    public static boolean isActivityOver(LocalDate date, LocalTime start, LocalTime end,
+                                         LocalDateTime now) {
+        LocalDateTime to = end.isAfter(start) ? date.atTime(end) : date.plusDays(1).atTime(end);
+        return !now.isBefore(to);
+    }
+
     /** 홈 화면용: 지금부터 오늘 자정 전까지. 남은 칸이 없으면 null. */
     public static Summary analyzeRestOfToday(List<WeatherPoint> hourly, LocalDateTime now) {
         LocalDateTime endOfToday = now.toLocalDate().atTime(LocalTime.MAX);

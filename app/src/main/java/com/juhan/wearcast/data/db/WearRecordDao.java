@@ -1,5 +1,6 @@
 package com.juhan.wearcast.data.db;
 
+import androidx.lifecycle.LiveData;
 import androidx.room.Dao;
 import androidx.room.Delete;
 import androidx.room.Insert;
@@ -45,6 +46,32 @@ public abstract class WearRecordDao {
         insertItems(items);
         return id;
     }
+
+    /**
+     * 하루 순번을 정해서 저장한다: 그날 기록 중 가장 큰 순번 + 1.
+     * 순번 읽기와 저장을 한 묶음(@Transaction)으로 해서 순번이 겹치지 않게 한다.
+     */
+    @Transaction
+    public long insertNextSeq(WearRecord record, List<WearRecordItem> items) {
+        record.seq = maxSeq(record.date) + 1;
+        return insertWithItems(record, items);
+    }
+
+    /** 그날 가장 큰 순번. 기록이 없으면 0 */
+    @Query("SELECT COALESCE(MAX(seq), 0) FROM wear_record WHERE date = :date")
+    public abstract int maxSeq(String date);
+
+    /** 기록 삭제 (연결된 WearRecordItem은 CASCADE로 같이 지워진다) */
+    @Query("DELETE FROM wear_record WHERE id = :id")
+    public abstract void deleteById(long id);
+
+    /**
+     * from 날짜 이후 기록 + 입은 옷들. LiveData라서 기록이 추가·삭제되면 자동으로 새 목록이 온다.
+     * @Transaction: 기록과 옷 연결을 두 번에 나눠 읽으므로, 그 사이에 값이 바뀌지 않게 묶는다.
+     */
+    @Transaction
+    @Query("SELECT * FROM wear_record WHERE date >= :from ORDER BY date, seq")
+    public abstract LiveData<List<RecordWithItems>> observeWithItemsSince(String from);
 
     @Query("SELECT * FROM wear_record WHERE date = :date ORDER BY seq")
     public abstract List<WearRecord> getByDate(String date);

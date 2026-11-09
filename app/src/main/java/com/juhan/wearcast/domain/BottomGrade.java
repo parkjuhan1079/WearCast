@@ -114,10 +114,18 @@ public final class BottomGrade {
      * 예) 사계절(6°~) 바지로 최저 3° → (6 − 3) ÷ 3 × 1.5 = 1.5
      */
     public static double penalty(int grade, boolean thermal, double minFeels, double maxFeels) {
+        return coldPenalty(grade, thermal, minFeels) + hotPenalty(grade, thermal, maxFeels);
+    }
+
+    /** 추움 감점 = max(0, 하한 − 최저) ÷ 3 × 1.5. "바지가 조금 추울 수 있어요" 안내에도 쓴다. */
+    public static double coldPenalty(int grade, boolean thermal, double minFeels) {
         long min = Math.round(minFeels);
+        return Math.max(0, lower(grade, thermal) - min) / DEGREES_PER_STEP * COLD_FACTOR;
+    }
+
+    /** 더움 감점 = max(0, 최고 − 상한) ÷ 3. "낮엔 바지가 더울 수 있어요" 안내에도 쓴다. */
+    public static double hotPenalty(int grade, boolean thermal, double maxFeels) {
         long max = Math.round(maxFeels);
-        double cold = Math.max(0, lower(grade, thermal) - min) / DEGREES_PER_STEP * COLD_FACTOR;
-        double hot = Math.max(0, max - upper(grade, thermal)) / DEGREES_PER_STEP;
-        return cold + hot;
+        return Math.max(0, max - upper(grade, thermal)) / DEGREES_PER_STEP;
     }
 }
