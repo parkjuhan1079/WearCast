@@ -2,9 +2,12 @@ package com.juhan.wearcast.data.db;
 
 import android.content.Context;
 
+import androidx.annotation.NonNull;
 import androidx.room.Database;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
+import androidx.room.migration.Migration;
+import androidx.sqlite.db.SupportSQLiteDatabase;
 
 /**
  * 앱의 DB (파일 이름 wearcast.db). 표 5개를 가진다.
@@ -12,13 +15,29 @@ import androidx.room.RoomDatabase;
  *
  * version: 표 모양(칸)을 바꾸면 숫자를 올리고 옮기는 방법(Migration)을 적어야 한다.
  * exportSchema = false: 표 모양을 JSON 파일로 따로 내보내지 않는다 (개인 프로젝트라 필요 없음).
+ *
+ * 버전 기록
+ *   1: 4단계 처음 만든 표
+ *   2: 9단계 care_event에 checkDate 칸 추가 ("냄새 아직 남아"라고 답한 날)
  */
 @Database(entities = {ClothingItem.class, WearRecord.class, WearRecordItem.class,
         CareEvent.class, DailyWeather.class},
-        version = 1, exportSchema = false)
+        version = 2, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
     private static volatile AppDatabase instance;
+
+    /**
+     * 1 → 2: care_event 표에 checkDate 칸(글자, 비어 있어도 됨)을 더한다.
+     * ALTER TABLE ... ADD COLUMN은 기존 줄을 그대로 두고 칸만 늘리므로 옷장·착용 기록이 그대로 남는다.
+     * (fallbackToDestructiveMigration은 DB를 지우고 새로 만들어서 데이터가 사라지므로 쓰지 않는다)
+     */
+    static final Migration MIGRATION_1_2 = new Migration(1, 2) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE care_event ADD COLUMN checkDate TEXT");
+        }
+    };
 
     public abstract ClothingItemDao clothingItemDao();
 
@@ -34,7 +53,9 @@ public abstract class AppDatabase extends RoomDatabase {
             synchronized (AppDatabase.class) {
                 if (instance == null) {
                     instance = Room.databaseBuilder(context.getApplicationContext(),
-                            AppDatabase.class, "wearcast.db").build();
+                                    AppDatabase.class, "wearcast.db")
+                            .addMigrations(MIGRATION_1_2)
+                            .build();
                 }
             }
         }

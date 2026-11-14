@@ -137,6 +137,7 @@
     <string name="item_still_ok_toast">게이지를 70%%로 낮췄어요</string>
     <string name="item_wear_title">착용 기록</string>
     <string name="item_wear_empty">아직 착용 기록이 없어요. 오늘의 코디에서 "이걸로 입을게"를 누르면 쌓여요.</string>
+    <string name="item_wear_tap_hint">총 %1$d번 입었어요 · 기록을 누르면 고치거나 지울 수 있어요</string>
     <string name="item_wear_count">총 %1$d번 입었어요</string>
     <string name="item_edit">수정</string>
     <string name="item_save">저장</string>
@@ -253,4 +254,65 @@
     <string name="laundry_next_dry_day">· %1$s이 건조하기 좋아요</string>
     <string name="laundry_no_dry_day">· 예보 기간에는 건조하기 좋은 날이 없어요</string>
     <string name="laundry_humid_tip">· 실내에서 말릴 땐 제습기·선풍기를 같이 쓰세요</string>
+    <!-- ───── 9단계: 냄새·오염 관리 (PLAN 4.4절) ───── -->
+    <string name="care_title">냄새·오염 기록</string>
+    <string name="care_hint">누르면 그날 입은 옷이 자동으로 골라져요. 해당 없는 옷은 빼 주세요.</string>
+    <string name="care_smell">냄새 뱀</string>
+    <string name="care_rain">비 맞음</string>
+    <string name="care_sweat">땀 많이 흘림</string>
+    <string name="care_stain">얼룩</string>
+    <string name="care_pick_smell">냄새 밴 옷 (고기·기름·담배)</string>
+    <string name="care_pick_rain">비 맞은 옷 (아우터·하의)</string>
+    <string name="care_pick_sweat">땀 흘린 옷 (상의·하의·중간 레이어)</string>
+    <string name="care_pick_stain">얼룩 묻은 옷</string>
+    <string name="care_save">기록하기</string>
+    <string name="care_none">기록할 옷이 없어요. 이날 입은 옷 중 해당하는 옷이 없어요.</string>
+    <string name="care_no_record_today">오늘 착용 기록이 없어요. 먼저 코디를 확정하거나 추가해 주세요.</string>
+    <string name="care_pick_one">옷을 하나 이상 골라 주세요</string>
+    <string name="care_saved">기록했어요</string>
+    <string name="care_guide_title">이렇게 관리해 주세요</string>
+    <string name="care_guide_wash">상의·하의는 바로 “세탁 필요”로 바꿨어요. 세탁 바구니에서 확인하세요.</string>
+    <string name="care_guide_airing">아우터·니트는 “환기 중”이에요. 지퍼·단추를 열고 베란다·창가처럼 바람 통하는 곳에 하루 걸어 두세요. 섬유탈취제·스타일러가 있으면 써 주세요. 내일 “냄새 빠졌어?”를 물어볼게요.</string>
+    <string name="care_guide_rain">젖은 채 두면 냄새·곰팡이가 생겨요. 옷걸이에 걸어 완전히 말려 주세요. (게이지 +20%%)</string>
+    <string name="care_guide_rain_padding">패딩은 다 마른 뒤 손으로 두드려 부풀려 주세요.</string>
+    <string name="care_guide_sweat">땀 흘린 옷은 바로 “세탁 필요”로 바꿨어요.</string>
+    <string name="care_guide_stain">얼룩 묻은 옷은 바로 “세탁 필요”로 바꿨어요. 얼룩은 마르기 전에 빨수록 잘 빠져요.</string>
+    <string name="care_guide_stain_outer">아우터는 통째로 빨지 말고 얼룩 부분만 부분 세탁해도 돼요.</string>
+    <string name="care_airing_guide">지퍼·단추를 열고 바람 통하는 곳에 걸어 두세요</string>
+    <string name="ok">확인</string>
+
+    <!-- 아침 카드 -->
+    <string name="card_yesterday_wear_title">어제 뭐 입었어?</string>
+    <string name="card_yesterday_wear_body">어제는 착용 기록이 없어요. 입은 옷을 알려 주면 세탁 게이지에 반영해요.</string>
+    <string name="card_yesterday_smell">냄새 배는 곳에 다녀왔어 (고기·담배)</string>
+    <string name="card_yesterday_rain">비를 맞았어</string>
+    <string name="card_pick_clothes">옷 고르기</string>
+    <string name="card_stayed_home">외출 안 함</string>
+    <string name="card_yesterday_rain_title">어제 비 맞았어?</string>
+    <string name="card_yesterday_rain_body">어제는 비 올 확률이 높았어요. 비를 맞은 옷이 있으면 말려야 해요.</string>
+    <string name="card_rain_yes">맞았어</string>
+    <string name="card_rain_no">안 맞았어</string>
+    <string name="card_saved_yesterday">어제 기록을 저장했어요</string>
+    <string name="card_smell_title">냄새 빠졌어?</string>
+    <string name="card_smell_gone">빠졌어</string>
+    <string name="card_smell_still">아직 남아</string>
+    <string name="card_smell_gone_toast">깨끗함으로 바꿨어요</string>
+    <string name="card_smell_still_toast">하루 더 환기해요. 이틀 넘게 남으면 세탁 필요로 바뀌어요</string>
+
+    <!-- 하루 여러 번 · 외출 안 함 · 기록 수정 -->
+    <string name="outfit_add">+ 코디 추가 (갈아입음)</string>
+    <string name="outfit_add_title">추가로 입은 옷</string>
+    <string name="outfit_stay_home">오늘 외출 안 함</string>
+    <string name="outfit_go_out">외출할래요</string>
+    <string name="outfit_stay_home_status">오늘은 외출하지 않아요. 착용 기록을 남기지 않아요.</string>
+    <string name="outfit_record_header">코디 %1$d · %2$s</string>
+    <string name="outfit_record_no_time">시간 미입력</string>
+    <string name="outfit_record_edit">수정</string>
+    <string name="outfit_record_delete_title">이 착용 기록을 지울까요?</string>
+    <string name="outfit_record_delete_message">게이지가 다시 계산되고, 그날 이 옷들에 남긴 냄새·오염 기록도 같이 지워져요 (그날 다른 기록에 있는 옷은 그대로).</string>
+    <string name="record_edit_title">입은 옷 고치기</string>
+    <string name="record_saved">착용 기록을 고쳤어요</string>
+    <string name="record_deleted">착용 기록을 지웠어요</string>
+    <string name="record_menu_title">%1$s 착용 기록</string>
+    <string name="picker_save">저장</string>
 </resources>

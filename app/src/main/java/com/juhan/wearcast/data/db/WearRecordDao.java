@@ -92,6 +92,33 @@ public abstract class WearRecordDao {
     @Query("SELECT * FROM wear_record ORDER BY date, seq")
     public abstract LiveData<List<RecordWithItems>> observeAllWithItems();
 
+    @Query("SELECT * FROM wear_record WHERE id = :id")
+    public abstract WearRecord getById(long id);
+
+    /** 그날 착용 기록들에 들어 있는 옷 id (중복 없이) */
+    @Query("SELECT DISTINCT wear_record_item.itemId FROM wear_record_item "
+            + "INNER JOIN wear_record ON wear_record.id = wear_record_item.recordId "
+            + "WHERE wear_record.date = :date")
+    public abstract List<Long> getItemIdsOn(String date);
+
+    /** 그날 기록 + 입은 옷 (냄새·오염 기록 창에서 그날 입은 옷을 자동 선택할 때) */
+    @Transaction
+    @Query("SELECT * FROM wear_record WHERE date = :date ORDER BY seq")
+    public abstract List<RecordWithItems> getWithItemsOn(String date);
+
+    /**
+     * 기록의 옷을 새 목록으로 바꾼다 (착용 기록 수정).
+     * 지우기와 넣기를 한 묶음(@Transaction)으로 해서, 중간에 실패하면 원래대로 남는다.
+     */
+    @Transaction
+    public void replaceItems(long recordId, List<WearRecordItem> items) {
+        deleteItemsOf(recordId);
+        for (WearRecordItem item : items) {
+            item.recordId = recordId;
+        }
+        insertItems(items);
+    }
+
     /** 이 옷이 들어간 기록들 (옷 상세의 착용 기록 표시용) */
     @Query("SELECT wear_record.* FROM wear_record "
             + "INNER JOIN wear_record_item ON wear_record.id = wear_record_item.recordId "

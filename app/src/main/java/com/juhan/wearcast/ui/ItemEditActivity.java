@@ -7,8 +7,10 @@ import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextWatcher;
 import android.text.style.ForegroundColorSpan;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -178,6 +180,29 @@ public class ItemEditActivity extends AppCompatActivity {
             Toast.makeText(this, R.string.item_still_ok_toast, Toast.LENGTH_SHORT).show();
         });
         binding.adjustGaugeButton.setOnClickListener(v -> showGaugeDialog());
+
+        // 9단계: 냄새·비·땀·얼룩 기록 (이 옷 + 오늘 입은 옷이 체크된 창)
+        CareDialogs.bindButtons(binding.careButtons, this::recordCare);
+        // 9단계: 환기 중인 옷 "냄새 빠졌어?"
+        binding.smellGoneButton.setOnClickListener(v -> {
+            viewModel.answerSmell(true);
+            Toast.makeText(this, R.string.card_smell_gone_toast, Toast.LENGTH_SHORT).show();
+        });
+        binding.smellStillButton.setOnClickListener(v -> {
+            viewModel.answerSmell(false);
+            Toast.makeText(this, R.string.card_smell_still_toast, Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    private void recordCare(String type) {
+        if (catalog == null) {
+            return;
+        }
+        CareDialogs.pick(this, catalog, type, viewModel.careCandidates(type), picked -> {
+            viewModel.recordCare(type, picked);
+            Toast.makeText(this, R.string.care_saved, Toast.LENGTH_SHORT).show();
+            CareDialogs.showGuide(this, catalog, type, picked);
+        });
     }
 
     /** 게이지 조정: 슬라이더로 0~100%를 골라 저장한다. */
@@ -229,12 +254,20 @@ public class ItemEditActivity extends AppCompatActivity {
                 text += "\n" + getString(R.string.item_ready_date,
                         r.readyDate.format(DATE_FORMAT));
             }
+            if (r != null && r.status == LaundryCalculator.Status.AIRING) {
+                text += "\n" + getString(R.string.care_airing_guide); // 환기 방법
+            }
             binding.detailGaugeText.setText(text);
             binding.gaugeButtons.setVisibility(View.VISIBLE);
+            binding.careCard.setVisibility(View.VISIBLE);
+            binding.smellCheckRow.setVisibility(r != null && r.askSmellCheck
+                    ? View.VISIBLE : View.GONE);
         } else {
             binding.detailGauge.setVisibility(View.GONE);
             binding.detailGaugeText.setText(R.string.item_gauge_not_managed);
             binding.gaugeButtons.setVisibility(View.GONE);
+            binding.careCard.setVisibility(View.GONE); // 신발·액세서리는 냄새·오염 관리 안 함
+            binding.smellCheckRow.setVisibility(View.GONE);
         }
 
         // 정보: "이름표  값" 한 줄씩
@@ -292,17 +325,75 @@ public class ItemEditActivity extends AppCompatActivity {
         sb.append(getString(labelRes)).append("   ").append(value);
     }
 
-    /** 착용 기록: "11월 8일 (일)" 한 줄씩, 최근 날짜가 위로. 없으면 안내 문구. */
+    /**
+     * 착용 기록: "• 11월 8일 (일)" 한 줄씩, 최근 날짜가 위로. 없으면 안내 문구.
+     * 9단계: 줄을 누르면 그 기록을 고치거나 지울 수 있다 (게이지는 자동으로 다시 계산).
+     */
     private void showWearRecords(List<WearRecord> records) {
+        binding.detailWearList.removeAllViews();
         if (records == null || records.isEmpty()) {
             binding.detailWear.setText(R.string.item_wear_empty);
             return;
         }
-        StringBuilder sb = new StringBuilder(getString(R.string.item_wear_count, records.size()));
+        binding.detailWear.setText(getString(R.string.item_wear_tap_hint, records.size()));
+        // 누르면 물결 효과가 나는 테마 배경 (?attr/selectableItemBackground)
+        TypedValue ripple = new TypedValue();
+        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
+        int pad = Math.round(8 * getResources().getDisplayMetrics().density);
         for (int i = records.size() - 1; i >= 0; i--) {
-            sb.append('\n').append("• ").append(formatDate(records.get(i).date));
+            WearRecord record = records.get(i);
+            TextView row = new TextView(this);
+            String text = "• " + formatDate(record.date);
+            if (record.seq > 1) {
+                text += " (" + record.seq + ")"; // 하루 두 번째 코디부터 순번 표시
+            }
+            row.setText(text);
+            row.setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium);
+            row.setPadding(0, pad, 0, pad);
+            row.setBackgroundResource(ripple.resourceId);
+            row.setOnClickListener(v -> showRecordMenu(record));
+            binding.detailWearList.addView(row);
         }
-        binding.detailWear.setText(sb);
+    }
+
+    /** 착용 기록 하나: 수정 / 삭제 */
+    private void showRecordMenu(WearRecord record) {
+        String[] options = {getString(R.string.outfit_record_edit), getString(R.string.delete)};
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(getString(R.string.record_menu_title, formatDate(record.date)))
+                .setItems(options, (d, which) -> {
+                    if (which == 0) {
+                        editRecord(record);
+                    } else {
+                        confirmDeleteRecord(record);
+                    }
+                })
+                .setNegativeButton(R.string.cancel, null)
+                .show();
+    }
+
+    private void editRecord(WearRecord record) {
+        if (catalog == null) {
+            return;
+        }
+        OutfitPicker.show(this, R.string.record_edit_title, catalog, viewModel.getCloset(),
+                viewModel.getLaundry().getValue(), viewModel.itemIdsOfRecord(record.id),
+                picked -> {
+                    viewModel.editRecord(record.id, picked);
+                    Toast.makeText(this, R.string.record_saved, Toast.LENGTH_SHORT).show();
+                });
+    }
+
+    private void confirmDeleteRecord(WearRecord record) {
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.outfit_record_delete_title)
+                .setMessage(R.string.outfit_record_delete_message)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.delete, (d, w) -> {
+                    viewModel.deleteRecord(record.id);
+                    Toast.makeText(this, R.string.record_deleted, Toast.LENGTH_SHORT).show();
+                })
+                .show();
     }
 
     private static String formatDate(String isoDate) {

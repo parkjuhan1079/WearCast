@@ -7,11 +7,14 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.juhan.wearcast.data.CareRepository;
 import com.juhan.wearcast.data.CatalogLoader;
 import com.juhan.wearcast.data.ClosetRepository;
+import com.juhan.wearcast.data.WearRecordRepository;
 import com.juhan.wearcast.data.db.ClothingItem;
 import com.juhan.wearcast.data.db.RecordWithItems;
 import com.juhan.wearcast.data.db.WearRecord;
+import com.juhan.wearcast.data.db.WearRecordItem;
 import com.juhan.wearcast.domain.ClothingCatalog;
 import com.juhan.wearcast.domain.LaundryCalculator;
 import com.juhan.wearcast.util.Clock;
@@ -32,6 +35,8 @@ public class ItemEditViewModel extends AndroidViewModel {
     public static final int MAX_COUNT = 20;
 
     private final ClosetRepository repository;
+    private final CareRepository careRepository;
+    private final WearRecordRepository wearRepository;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     private final MutableLiveData<ClothingCatalog> catalog = new MutableLiveData<>();
@@ -66,7 +71,9 @@ public class ItemEditViewModel extends AndroidViewModel {
     public ItemEditViewModel(@NonNull Application application) {
         super(application);
         repository = new ClosetRepository(application);
-        laundry = new LaundryStates(application, repository.observeAll(), catalog);
+        careRepository = new CareRepository(application);
+        wearRepository = new WearRecordRepository(application);
+        laundry =new LaundryStates(application, repository.observeAll(), catalog);
         executor.execute(() -> catalog.postValue(CatalogLoader.getCatalog(application)));
     }
 
@@ -107,8 +114,67 @@ public class ItemEditViewModel extends AndroidViewModel {
             return;
         }
         double offset = LaundryCalculator.offsetFor(target, LaundryStates.toItem(current, c),
-                LaundryStates.wearsOf(current.id, records), Clock.today());
+                LaundryStates.wearsOf(current.id, records), laundry.caresOf(current.id),
+                Clock.today());
         repository.setGaugeOffset(current, offset, null);
+    }
+
+    // ─────────────────────────── 9단계: 냄새·오염 기록 / 착용 기록 수정·삭제 ───────────────────────────
+
+    /** 오늘 입은 옷 중 이 기록에 해당하는 옷 + 지금 보고 있는 옷 (창에서 자동으로 체크된다) */
+    public List<ClothingItem> careCandidates(String type) {
+        ClothingCatalog c = catalog.getValue();
+        ClothingItem current = item != null ? item.getValue() : null;
+        if (c == null || current == null) {
+            return new ArrayList<>();
+        }
+        return CareDialogs.candidates(type, laundry.getRecords(), Clock.today(),
+                laundry.getCloset(), c, current);
+    }
+
+    public void recordCare(String type, List<ClothingItem> picked) {
+        careRepository.record(Clock.today(), type, CareDialogs.idsOf(picked), null);
+    }
+
+    /** "냄새 빠졌어?" → 빠졌어(cleared) / 아직 남아 */
+    public void answerSmell(boolean cleared) {
+        careRepository.answerSmell(itemId, cleared, Clock.today());
+    }
+
+    public List<ClothingItem> getCloset() {
+        return laundry.getCloset();
+    }
+
+    /** 이 기록에 들어 있는 옷 id (수정 창에서 미리 체크) */
+    public List<Long> itemIdsOfRecord(long recordId) {
+        List<Long> ids = new ArrayList<>();
+        List<RecordWithItems> records = laundry.getRecords();
+        if (records == null) {
+            return ids;
+        }
+        for (RecordWithItems r : records) {
+            if (r.record.id == recordId && r.items != null) {
+                for (WearRecordItem i : r.items) {
+                    ids.add(i.itemId);
+                }
+            }
+        }
+        return ids;
+    }
+
+    /** 착용 기록 수정 → 끝나면 이 옷의 착용 기록 목록을 다시 읽는다 */
+    public void editRecord(long recordId, List<ClothingItem> picked) {
+        ClothingCatalog c = catalog.getValue();
+        if (c == null || picked.isEmpty()) {
+            return;
+        }
+        wearRepository.updateItems(recordId, OutfitPicker.toRecordItems(picked, c),
+                this::reloadWearRecords);
+    }
+
+    /** 착용 기록 삭제 (그날 냄새·오염 기록 정리 포함) */
+    public void deleteRecord(long recordId) {
+        wearRepository.deleteRecord(recordId, this::reloadWearRecords);
     }
 
     /** 화면이 처음 열릴 때 한 번만: itemId가 0이면 새 옷 등록, 아니면 그 옷의 상세. */

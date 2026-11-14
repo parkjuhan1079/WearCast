@@ -5,8 +5,10 @@ import android.app.Application;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 
+import com.juhan.wearcast.data.CareRepository;
 import com.juhan.wearcast.data.DailyWeatherRepository;
 import com.juhan.wearcast.data.WearRecordRepository;
+import com.juhan.wearcast.data.db.CareEvent;
 import com.juhan.wearcast.data.db.ClothingItem;
 import com.juhan.wearcast.data.db.DailyWeather;
 import com.juhan.wearcast.data.db.RecordWithItems;
@@ -26,7 +28,7 @@ import java.util.Map;
 /**
  * 옷마다의 세탁 게이지·상태 (옷 id → 계산 결과).
  *
- * MediatorLiveData: 옷장, 착용 기록, 하루 날씨(습도), 세부 종류 표 중 하나라도 바뀌면
+ * MediatorLiveData: 옷장, 착용 기록, 냄새·오염 기록, 하루 날씨(습도), 세부 종류 표 중 하나라도 바뀌면
  * LaundryCalculator로 전부 다시 계산해서 새 값을 보낸다.
  * → 착용 기록을 고치거나 지우거나 "세탁하기"를 누르면 옷장·추천·세탁 바구니의 게이지가 저절로 바뀐다.
  *
@@ -41,6 +43,7 @@ public class LaundryStates extends MediatorLiveData<Map<Long, LaundryCalculator.
     private final LiveData<ClothingCatalog> catalog;
     private final LiveData<List<RecordWithItems>> records;
     private final LiveData<List<DailyWeather>> weathers;
+    private final LiveData<List<CareEvent>> cares;
 
     public LaundryStates(Application app, LiveData<List<ClothingItem>> items,
                          LiveData<ClothingCatalog> catalog) {
@@ -53,6 +56,8 @@ public class LaundryStates extends MediatorLiveData<Map<Long, LaundryCalculator.
         addSource(catalog, v -> recompute());
         addSource(records, v -> recompute());
         addSource(weathers, v -> recompute());
+        cares = new CareRepository(app).observeAll();
+        addSource(cares, v -> recompute());
     }
 
     /** 앱을 켜 둔 채 날짜가 바뀌었을 때 등, 지금 날짜로 다시 계산 (화면이 다시 보일 때 부른다) */
@@ -65,18 +70,21 @@ public class LaundryStates extends MediatorLiveData<Map<Long, LaundryCalculator.
         ClothingCatalog c = catalog.getValue();
         List<RecordWithItems> saved = records.getValue();
         List<DailyWeather> days = weathers.getValue();
-        if (closet == null || c == null || saved == null || days == null) {
+        List<CareEvent> events = cares.getValue();
+        if (closet == null || c == null || saved == null || days == null || events == null) {
             return; // 아직 다 불러오지 않았다
         }
-        setValue(compute(closet, c, saved, days, Clock.today()));
+        setValue(compute(closet, c, saved, events, days, Clock.today()));
     }
 
     /** 옷 id → 게이지·상태 */
     static Map<Long, LaundryCalculator.Result> compute(List<ClothingItem> closet,
                                                       ClothingCatalog catalog,
                                                       List<RecordWithItems> records,
+                                                      List<CareEvent> events,
                                                       List<DailyWeather> days, LocalDate today) {
         Map<Long, List<LaundryCalculator.Wear>> wears = wearsByItem(records);
+        Map<Long, List<LaundryCalculator.Care>> careMap = caresByItem(events);
         Map<String, Integer> humidity = new HashMap<>();
         for (DailyWeather d : days) {
             humidity.put(d.date, d.humidity);
@@ -88,7 +96,8 @@ public class LaundryStates extends MediatorLiveData<Map<Long, LaundryCalculator.
             List<LaundryCalculator.Wear> list = wears.get(item.id);
             Integer washDayHumidity = item.statusDate != null ? humidity.get(item.statusDate) : null;
             map.put(item.id, LaundryCalculator.evaluate(info,
-                    list != null ? list : new ArrayList<>(), today, washDayHumidity));
+                    list != null ? list : new ArrayList<>(), careMap.get(item.id), today,
+                    washDayHumidity));
         }
         return map;
     }
@@ -131,10 +140,43 @@ public class LaundryStates extends MediatorLiveData<Map<Long, LaundryCalculator.
         return map;
     }
 
+    /** 냄새·오염 기록(DB) → 옷 id별 계산용 기록 목록 */
+    static Map<Long, List<LaundryCalculator.Care>> caresByItem(List<CareEvent> events) {
+        Map<Long, List<LaundryCalculator.Care>> map = new HashMap<>();
+        for (CareEvent e : events) {
+            LocalDate date = parseDate(e.date);
+            if (date == null) {
+                continue;
+            }
+            List<LaundryCalculator.Care> list = map.get(e.itemId);
+            if (list == null) {
+                list = new ArrayList<>();
+                map.put(e.itemId, list);
+            }
+            list.add(new LaundryCalculator.Care(date, e.type, e.resolved, parseDate(e.checkDate)));
+        }
+        return map;
+    }
+
+    /** 이 옷의 냄새·오염 기록만 */
+    List<LaundryCalculator.Care> caresOf(long itemId) {
+        List<CareEvent> events = cares.getValue();
+        if (events == null) {
+            return new ArrayList<>();
+        }
+        List<LaundryCalculator.Care> list = caresByItem(events).get(itemId);
+        return list != null ? list : new ArrayList<>();
+    }
+
     /** 이 옷의 입은 기록만 (옷 상세의 "아직 괜찮아"·"게이지 조정" 계산용) */
     static List<LaundryCalculator.Wear> wearsOf(long itemId, List<RecordWithItems> records) {
         List<LaundryCalculator.Wear> list = wearsByItem(records).get(itemId);
         return list != null ? list : new ArrayList<>();
+    }
+
+    /** 지금 옷장 (아직 안 읽었으면 null) */
+    List<ClothingItem> getCloset() {
+        return items.getValue();
     }
 
     /** 지금 저장된 착용 기록 (아직 안 읽었으면 null) */

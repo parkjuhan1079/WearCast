@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -18,8 +19,13 @@ import com.juhan.wearcast.data.WeatherData;
 import com.juhan.wearcast.data.model.AirPollutionResponse;
 import com.google.android.material.chip.Chip;
 import com.juhan.wearcast.data.model.CurrentWeatherResponse;
+import com.juhan.wearcast.data.db.ClothingItem;
 import com.juhan.wearcast.data.model.WeatherCondition;
 import com.juhan.wearcast.databinding.FragmentHomeBinding;
+import com.juhan.wearcast.databinding.ItemSmellCheckBinding;
+import com.juhan.wearcast.domain.ClothingCatalog;
+import com.juhan.wearcast.domain.LaundryCalculator;
+import com.juhan.wearcast.domain.MorningCheck;
 import com.juhan.wearcast.domain.AirQuality;
 import com.juhan.wearcast.domain.DailyTemperature;
 import com.juhan.wearcast.domain.WeatherAnalyzer;
@@ -28,11 +34,16 @@ import com.juhan.wearcast.util.LocationHelper;
 
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 오늘 탭 1페이지: 홈.
  * 동네 이름, 날씨 경고 배지, 현재 날씨, 오늘 최저·최고·비 시작, 미세먼지를 보여준다.
+ * 9단계: 맨 위에 아침 확인 카드("어제 뭐 입었어?" / "어제 비 맞았어?" / "냄새 빠졌어?")를 보여준다.
  * 현재 날씨 카드를 누르면 시간별 날씨(ForecastActivity)가 열린다.
  * 이 화면은 "표시"만 하고, 데이터는 HomeViewModel(→ WeatherRepository)에서 LiveData로 받는다.
  */
@@ -43,6 +54,8 @@ public class HomeFragment extends Fragment {
     // ViewBinding: XML의 뷰를 findViewById 없이 binding.tempText 처럼 바로 쓸 수 있다.
     private FragmentHomeBinding binding;
     private HomeViewModel viewModel;
+    /** 아침 확인 카드 (옷장·착용 기록·냄새 기록으로 계산) */
+    private CheckCardsViewModel cardsViewModel;
     private LocationHelper locationHelper;
 
     @Override
@@ -52,6 +65,7 @@ public class HomeFragment extends Fragment {
         locationHelper = new LocationHelper(this);
         // ViewModelProvider: 화면 회전 후에도 같은 ViewModel 객체를 돌려준다.
         viewModel = new ViewModelProvider(this).get(HomeViewModel.class);
+        cardsViewModel = new ViewModelProvider(this).get(CheckCardsViewModel.class);
     }
 
     @Nullable
@@ -87,8 +101,152 @@ public class HomeFragment extends Fragment {
         binding.currentCard.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), ForecastActivity.class)));
 
+        // 아침 확인 카드 (세부 종류 표를 읽어야 옷 이름을 보여줄 수 있어서 표가 온 뒤에도 다시 그린다)
+        cardsViewModel.getCards().observe(getViewLifecycleOwner(), this::showCards);
+        cardsViewModel.getCatalog().observe(getViewLifecycleOwner(),
+                c -> showCards(cardsViewModel.getCards().getValue()));
+
         // 화면이 열릴 때 불러오기 (같은 위치를 10분 안에 다시 열면 저장해 둔 값을 쓴다)
         loadWeather(false);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        cardsViewModel.refresh(); // 날짜가 바뀌었으면 카드를 다시 정한다
+    }
+
+    // ═════════════════════════════ 아침 확인 카드 (9단계) ═════════════════════════════
+
+    private void showCards(CheckCardsViewModel.Cards cards) {
+        ClothingCatalog catalog = cardsViewModel.getCatalog().getValue();
+        if (binding == null || cards == null || catalog == null) {
+            return;
+        }
+        showYesterdayCard(cards.card);
+        showSmellCard(cards.smellItems, catalog);
+    }
+
+    /** "어제 뭐 입었어?" / "어제 비 맞았어?" */
+    private void showYesterdayCard(MorningCheck.Card card) {
+        if (card == MorningCheck.Card.NONE) {
+            binding.yesterdayCard.setVisibility(View.GONE);
+            return;
+        }
+        binding.yesterdayCard.setVisibility(View.VISIBLE);
+        boolean whatWorn = card == MorningCheck.Card.WHAT_DID_YOU_WEAR;
+        // "어제 뭐 입었어?"일 때는 냄새·비 여부도 함께 묻는다
+        binding.yesterdaySmellCheck.setVisibility(whatWorn ? View.VISIBLE : View.GONE);
+        binding.yesterdayRainCheck.setVisibility(whatWorn ? View.VISIBLE : View.GONE);
+        if (whatWorn) {
+            binding.yesterdayCardTitle.setText(R.string.card_yesterday_wear_title);
+            binding.yesterdayCardBody.setText(R.string.card_yesterday_wear_body);
+            binding.yesterdayMainButton.setText(R.string.card_pick_clothes);
+            binding.yesterdaySecondButton.setText(R.string.card_stayed_home);
+            binding.yesterdayMainButton.setOnClickListener(v -> pickYesterdayClothes());
+            binding.yesterdaySecondButton.setOnClickListener(v ->
+                    cardsViewModel.stayedHomeYesterday());
+        } else {
+            binding.yesterdayCardTitle.setText(R.string.card_yesterday_rain_title);
+            binding.yesterdayCardBody.setText(R.string.card_yesterday_rain_body);
+            binding.yesterdayMainButton.setText(R.string.card_rain_yes);
+            binding.yesterdaySecondButton.setText(R.string.card_rain_no);
+            binding.yesterdayMainButton.setOnClickListener(v -> pickRainClothes());
+            binding.yesterdaySecondButton.setOnClickListener(v -> cardsViewModel.noRain());
+        }
+    }
+
+    /**
+     * "옷 고르기": 옷장에서 어제 입은 옷을 고른다 → (냄새·비를 체크했으면) 해당하는 옷을 고른다 → 저장.
+     * 창이 차례로 뜨도록 콜백 안에서 다음 창을 연다.
+     */
+    private void pickYesterdayClothes() {
+        ClothingCatalog catalog = cardsViewModel.getCatalog().getValue();
+        if (catalog == null) {
+            return;
+        }
+        boolean smell = binding.yesterdaySmellCheck.isChecked();
+        boolean rain = binding.yesterdayRainCheck.isChecked();
+        OutfitPicker.show(requireContext(), R.string.card_yesterday_wear_title, catalog,
+                cardsViewModel.getCloset(), cardsViewModel.getStates(),
+                Collections.emptyList(), worn -> {
+                    // 냄새 → 비 순서로 물어볼 종류
+                    List<String> types = new ArrayList<>();
+                    if (smell) types.add(LaundryCalculator.CARE_SMELL);
+                    if (rain) types.add(LaundryCalculator.CARE_RAIN);
+                    askCares(catalog, worn, types, 0, new LinkedHashMap<>());
+                });
+    }
+
+    /** types의 index번째 기록 창을 띄우고, 고르면 다음 종류로. 다 물었으면 저장한다. */
+    private void askCares(ClothingCatalog catalog, List<ClothingItem> worn, List<String> types,
+                          int index, Map<String, List<ClothingItem>> picked) {
+        if (binding == null) {
+            return; // 창을 고르는 사이에 화면이 닫혔다
+        }
+        if (index >= types.size()) {
+            List<ClothingItem> smell = picked.get(LaundryCalculator.CARE_SMELL);
+            List<ClothingItem> rain = picked.get(LaundryCalculator.CARE_RAIN);
+            cardsViewModel.saveYesterday(worn, smell != null ? smell : new ArrayList<>(),
+                    rain != null ? rain : new ArrayList<>());
+            Toast.makeText(requireContext(), R.string.card_saved_yesterday, Toast.LENGTH_SHORT).show();
+            CareDialogs.showGuide(requireContext(), catalog, picked);
+            return;
+        }
+        String type = types.get(index);
+        List<ClothingItem> candidates = CareDialogs.candidatesFrom(type, worn, catalog);
+        if (candidates.isEmpty()) {
+            askCares(catalog, worn, types, index + 1, picked); // 해당하는 옷이 없으면 건너뛴다
+            return;
+        }
+        CareDialogs.pick(requireContext(), catalog, type, candidates, items -> {
+            picked.put(type, items);
+            askCares(catalog, worn, types, index + 1, picked);
+        });
+    }
+
+    /** "맞았어": 어제 입은 아우터·하의가 체크된 창 → 저장 → 말리기 안내 */
+    private void pickRainClothes() {
+        ClothingCatalog catalog = cardsViewModel.getCatalog().getValue();
+        if (catalog == null) {
+            return;
+        }
+        List<ClothingItem> candidates = cardsViewModel.rainCandidates();
+        if (candidates.isEmpty()) {
+            cardsViewModel.noRain(); // 비 맞을 옷(아우터·하의)을 안 입었다
+            return;
+        }
+        CareDialogs.pick(requireContext(), catalog, LaundryCalculator.CARE_RAIN, candidates,
+                items -> {
+                    cardsViewModel.saveRain(items);
+                    CareDialogs.showGuide(requireContext(), catalog,
+                            LaundryCalculator.CARE_RAIN, items);
+                });
+    }
+
+    /** "냄새 빠졌어?": 환기 중인 옷마다 한 줄 (빠졌어 / 아직 남아) */
+    private void showSmellCard(List<ClothingItem> items, ClothingCatalog catalog) {
+        binding.smellRows.removeAllViews();
+        if (items.isEmpty()) {
+            binding.smellCard.setVisibility(View.GONE);
+            return;
+        }
+        binding.smellCard.setVisibility(View.VISIBLE);
+        for (ClothingItem item : items) {
+            ItemSmellCheckBinding row = ItemSmellCheckBinding.inflate(
+                    getLayoutInflater(), binding.smellRows, true);
+            row.smellItemName.setText(catalog.displayName(item.subType, item.color, item.warmthAdj));
+            row.smellGoneButton.setOnClickListener(v -> {
+                cardsViewModel.answerSmell(item, true);
+                Toast.makeText(requireContext(), R.string.card_smell_gone_toast,
+                        Toast.LENGTH_SHORT).show();
+            });
+            row.smellStillButton.setOnClickListener(v -> {
+                cardsViewModel.answerSmell(item, false);
+                Toast.makeText(requireContext(), R.string.card_smell_still_toast,
+                        Toast.LENGTH_SHORT).show();
+            });
+        }
     }
 
     /**

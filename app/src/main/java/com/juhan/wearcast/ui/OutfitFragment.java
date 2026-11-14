@@ -14,24 +14,30 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.juhan.wearcast.R;
+import com.juhan.wearcast.data.db.ClothingItem;
 import com.juhan.wearcast.databinding.FragmentOutfitBinding;
 import com.juhan.wearcast.databinding.ItemOutfitRowBinding;
+import com.juhan.wearcast.databinding.ItemRecordHeaderBinding;
 import com.juhan.wearcast.domain.BottomGrade;
 import com.juhan.wearcast.domain.ClothingCatalog;
 import com.juhan.wearcast.domain.Garment;
 import com.juhan.wearcast.domain.OutfitRecommender;
 import com.juhan.wearcast.domain.WeatherAnalyzer;
 import com.juhan.wearcast.domain.WeatherWarning;
+import com.juhan.wearcast.domain.WornOutfit;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
 /**
  * 오늘 탭 2페이지: 오늘의 코디 (기능 3번).
  * 활동 시간·상황을 입력하면 그 시간의 날씨로 내 옷장 안에서 코디를 추천한다.
- * 1~3순위, "다시 추천", 옷을 눌러 바꾸기, "이걸로 입을게"(확정) / "다시 고르기"(확정 취소).
+ * 1~3순위, "다시 추천", 옷을 눌러 바꾸기, "이걸로 입을게"(확정).
+ * 9단계: 확정 후 그날 기록 전부 표시(기록마다 수정·삭제), "코디 추가", "오늘 외출 안 함",
+ *        냄새·비·땀·얼룩 기록 버튼.
  * 계산은 OutfitViewModel → domain/OutfitRecommender가 하고, 이 화면은 표시와 입력만 한다.
  */
 public class OutfitFragment extends Fragment {
@@ -79,12 +85,13 @@ public class OutfitFragment extends Fragment {
             viewModel.confirm();
             Toast.makeText(requireContext(), R.string.outfit_confirmed_toast, Toast.LENGTH_SHORT).show();
         });
-        binding.unconfirmButton.setOnClickListener(v -> new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.outfit_unconfirm_title)
-                .setMessage(R.string.outfit_unconfirm_message)
-                .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.outfit_unconfirm, (dialog, which) -> viewModel.unconfirm())
-                .show());
+        // 9단계: 코디 추가 / 외출 안 함 / 냄새·오염 기록
+        binding.addOutfitButton.setOnClickListener(v -> openAddOutfit());
+        binding.stayHomeButton.setOnClickListener(v -> {
+            OutfitViewModel.Display d = viewModel.getDisplay().getValue();
+            viewModel.setStayHome(d == null || d.state != OutfitViewModel.State.STAY_HOME);
+        });
+        CareDialogs.bindButtons(binding.careButtons, this::recordCare);
 
         // 시작이 바뀌어도 "다음 날" 표시가 달라질 수 있으므로 둘 다 showTimes()로 다시 그린다.
         viewModel.getStart().observe(getViewLifecycleOwner(), time -> showTimes());
@@ -135,15 +142,27 @@ public class OutfitFragment extends Fragment {
 
         boolean confirmed = display.state == OutfitViewModel.State.CONFIRMED;
         boolean ready = display.state == OutfitViewModel.State.READY;
+        boolean stayHome = display.state == OutfitViewModel.State.STAY_HOME;
         binding.confirmedBadge.setVisibility(confirmed ? View.VISIBLE : View.GONE);
-        binding.unconfirmButton.setVisibility(confirmed ? View.VISIBLE : View.GONE);
+        binding.addOutfitButton.setVisibility(confirmed ? View.VISIBLE : View.GONE);
         binding.actionRow.setVisibility(ready ? View.VISIBLE : View.GONE);
         binding.editHint.setVisibility(ready ? View.VISIBLE : View.GONE);
         binding.resultTitle.setText(confirmed ? R.string.outfit_confirmed_title
                 : R.string.outfit_result_title);
         showNotes(display.notes);
+        // 냄새·오염 기록 버튼: 오늘 착용 기록이 있을 때만
+        binding.careCard.setVisibility(display.todayHasRecords ? View.VISIBLE : View.GONE);
+        // "오늘 외출 안 함": 오늘 코디(내일 코디 아님)이고 아직 기록이 없을 때
+        boolean canStayHome = !display.tomorrow && !confirmed
+                && display.state != OutfitViewModel.State.LOADING;
+        binding.stayHomeButton.setVisibility(canStayHome ? View.VISIBLE : View.GONE);
+        binding.stayHomeButton.setText(stayHome ? R.string.outfit_go_out : R.string.outfit_stay_home);
 
-        if (!ready && !confirmed) {
+        if (confirmed) {
+            showConfirmed(display);
+            return;
+        }
+        if (!ready) {
             binding.rankGroup.setVisibility(View.GONE);
             binding.weatherText.setVisibility(View.GONE);
             binding.targetText.setVisibility(View.GONE);
@@ -177,8 +196,7 @@ public class OutfitFragment extends Fragment {
         }
 
         OutfitRecommender.Outfit o = display.outfit;
-        // 확정한 코디는 바꾸지 않으므로 누를 수 없게 한다 (바꾸려면 "다시 고르기")
-        boolean tappable = ready;
+        boolean tappable = true; // 추천 코디는 옷을 눌러 바꿀 수 있다
         addRow(R.string.slot_outer, o.outer, warmthText(o.outer), OutfitRecommender.SLOT_OUTER, tappable);
         addRow(R.string.slot_mid, o.mid, warmthText(o.mid), OutfitRecommender.SLOT_MID, tappable);
         addRow(R.string.slot_top, o.top, warmthText(o.top), OutfitRecommender.SLOT_TOP, tappable);
@@ -211,6 +229,119 @@ public class OutfitFragment extends Fragment {
         }
     }
 
+    // ═════════════════════════════ 9단계: 확정 코디 (그날 기록 전부) ═════════════════════════════
+
+    /**
+     * 그날 착용 기록을 순번대로 한 묶음씩: "코디 1 · 09:00~18:00 [수정] [삭제]" + 입은 옷 줄들.
+     * 기록을 고치거나 지우면 Room LiveData가 새 값을 보내서 게이지와 이 화면이 저절로 바뀐다.
+     */
+    private void showConfirmed(OutfitViewModel.Display display) {
+        binding.rankGroup.setVisibility(View.GONE);
+        binding.targetText.setVisibility(View.GONE);
+        binding.statusText.setVisibility(View.GONE);
+        WeatherAnalyzer.Summary s = display.summary;
+        if (s != null) {
+            binding.weatherText.setVisibility(View.VISIBLE);
+            long range = Math.round(s.maxTemp) - Math.round(s.minTemp);
+            binding.weatherText.setText(getString(R.string.outfit_weather,
+                    Math.round(s.minFeels), Math.round(s.maxFeels), range));
+        } else {
+            binding.weatherText.setVisibility(View.GONE);
+        }
+
+        for (OutfitViewModel.DayRecord r : display.dayRecords) {
+            ItemRecordHeaderBinding header = ItemRecordHeaderBinding.inflate(
+                    getLayoutInflater(), binding.outfitRows, true);
+            header.recordTitle.setText(getString(R.string.outfit_record_header, r.seq,
+                    r.timeText != null ? r.timeText : getString(R.string.outfit_record_no_time)));
+            header.recordEditButton.setOnClickListener(v -> openEditRecord(r));
+            header.recordDeleteButton.setOnClickListener(v -> confirmDeleteRecord(r.id));
+            addWornRows(r.worn);
+        }
+
+        OutfitRecommender.Outfit o = display.outfit;
+        if (o != null && display.dayRecords.size() == 1) {
+            binding.totalText.setVisibility(View.VISIBLE);
+            binding.totalText.setText(getString(R.string.outfit_total, o.innerWarmth, o.totalWarmth));
+        } else {
+            binding.totalText.setVisibility(View.GONE);
+        }
+    }
+
+    /** 기록 하나의 옷 줄들 (누를 수 없음, 빈 칸은 건너뛴다) */
+    private void addWornRows(WornOutfit w) {
+        if (w.outer != null) addRow(R.string.slot_outer, w.outer, warmthText(w.outer), null, false);
+        if (w.mid != null) addRow(R.string.slot_mid, w.mid, warmthText(w.mid), null, false);
+        if (w.top != null) addRow(R.string.slot_top, w.top, warmthText(w.top), null, false);
+        if (w.under != null) {
+            addRow(R.string.slot_under, w.under, getString(R.string.outfit_warmth_plus,
+                    OutfitRecommender.underWarmthOf(w.under)), null, false);
+        }
+        if (w.bottom != null) {
+            addRow(R.string.slot_bottom, w.bottom, getString(R.string.outfit_bottom_range,
+                    BottomGrade.shortName(w.bottom.bottomGrade),
+                    BottomGrade.rangeText(w.bottom.bottomGrade)), null, false);
+        }
+        if (w.bottomUnder != null) addBottomThermalRow(w.bottomUnder, false);
+        if (w.shoes != null) addRow(R.string.slot_shoes, w.shoes, "", null, false);
+        for (int i = 0; i < w.accessories.size(); i++) {
+            addAccessoryRow(w.accessories.get(i), i, false);
+        }
+    }
+
+    /** "코디 추가": 옷장에서 갈아입은 옷을 골라 새 착용 기록으로 */
+    private void openAddOutfit() {
+        ClothingCatalog catalog = viewModel.getCatalog().getValue();
+        if (catalog == null) {
+            return;
+        }
+        OutfitPicker.show(requireContext(), R.string.outfit_add_title, catalog,
+                viewModel.getCloset(), viewModel.getStates(), Collections.emptyList(), picked -> {
+                    viewModel.addOutfit(picked);
+                    Toast.makeText(requireContext(), R.string.outfit_confirmed_toast,
+                            Toast.LENGTH_SHORT).show();
+                });
+    }
+
+    /** 기록 수정: 그 기록의 옷이 체크된 창에서 고쳐서 저장 */
+    private void openEditRecord(OutfitViewModel.DayRecord r) {
+        ClothingCatalog catalog = viewModel.getCatalog().getValue();
+        if (catalog == null) {
+            return;
+        }
+        OutfitPicker.show(requireContext(), R.string.record_edit_title, catalog,
+                viewModel.getCloset(), viewModel.getStates(), r.itemIds, picked -> {
+                    viewModel.editRecord(r.id, picked);
+                    Toast.makeText(requireContext(), R.string.record_saved, Toast.LENGTH_SHORT).show();
+                });
+    }
+
+    private void confirmDeleteRecord(long recordId) {
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.outfit_record_delete_title)
+                .setMessage(R.string.outfit_record_delete_message)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.delete, (dialog, which) -> {
+                    viewModel.deleteRecord(recordId);
+                    Toast.makeText(requireContext(), R.string.record_deleted, Toast.LENGTH_SHORT).show();
+                })
+                .show();
+    }
+
+    /** 냄새·비·땀·얼룩 버튼: 오늘 입은 옷이 체크된 창 → 기록 → 관리법 안내 */
+    private void recordCare(String type) {
+        ClothingCatalog catalog = viewModel.getCatalog().getValue();
+        if (catalog == null) {
+            return;
+        }
+        List<ClothingItem> candidates = viewModel.careCandidates(type);
+        CareDialogs.pick(requireContext(), catalog, type, candidates, picked -> {
+            viewModel.recordCare(type, picked);
+            Toast.makeText(requireContext(), R.string.care_saved, Toast.LENGTH_SHORT).show();
+            CareDialogs.showGuide(requireContext(), catalog, type, picked);
+        });
+    }
+
     /** 제목: 오늘이면 "오늘의 코디", 내일이면 "내일 코디 · 11월 10일 (화)" */
     private void showTitle(OutfitViewModel.Display display) {
         if (display.tomorrow && display.date != null) {
@@ -230,6 +361,8 @@ public class OutfitFragment extends Fragment {
                 return R.string.outfit_no_forecast;
             case EMPTY:
                 return R.string.outfit_empty;
+            case STAY_HOME:
+                return R.string.outfit_stay_home_status;
             default:
                 return R.string.outfit_loading;
         }

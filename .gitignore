@@ -13,3 +13,7 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Claude Code 작업 메모·출력물, IDE 개인 설정 (커밋하지 않음)
+/Claude outputs/
+/.idea/markdown.xml

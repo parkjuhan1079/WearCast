@@ -34,6 +34,105 @@
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 tools:text="14:05 업데이트" />
 
+            <!-- ───── 9단계: 다음 날 아침 카드 "어제 뭐 입었어?" / "어제 비 맞았어?" (없으면 숨김) ───── -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/yesterdayCard"
+                style="?attr/materialCardViewFilledStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:id="@+id/yesterdayCardTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textAppearance="?attr/textAppearanceTitleMedium"
+                        tools:text="어제 뭐 입었어?" />
+
+                    <TextView
+                        android:id="@+id/yesterdayCardBody"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textAppearance="?attr/textAppearanceBodyMedium"
+                        tools:text="기록을 안 한 날이에요. 입은 옷을 알려 주면 세탁 게이지에 반영해요." />
+
+                    <!-- "어제 뭐 입었어?"일 때만: 냄새·비 여부도 함께 질문 -->
+                    <com.google.android.material.checkbox.MaterialCheckBox
+                        android:id="@+id/yesterdaySmellCheck"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/card_yesterday_smell" />
+
+                    <com.google.android.material.checkbox.MaterialCheckBox
+                        android:id="@+id/yesterdayRainCheck"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/card_yesterday_rain" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="end"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/yesterdaySecondButton"
+                            style="?attr/borderlessButtonStyle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            tools:text="외출 안 함" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/yesterdayMainButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            tools:text="옷 고르기" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- ───── 9단계: "냄새 빠졌어?" 확인 카드 (환기 중인 옷마다 한 줄, 없으면 숨김) ───── -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/smellCard"
+                style="?attr/materialCardViewFilledStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/card_smell_title"
+                        android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+                    <!-- 코드에서 item_smell_check를 옷마다 넣는다 -->
+                    <LinearLayout
+                        android:id="@+id/smellRows"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- 오류 안내 (평소에는 숨김) -->
             <LinearLayout
                 android:id="@+id/errorLayout"

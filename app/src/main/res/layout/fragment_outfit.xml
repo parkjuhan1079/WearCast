@@ -284,16 +284,42 @@
                         android:text="@string/outfit_confirm" />
                 </LinearLayout>
 
-                <!-- 확정했을 때: 다시 고르기 -->
+                <!-- 확정했을 때: 코디 추가 (하루 여러 번 갈아입음, 각각 착용 1회) -->
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/unconfirmButton"
+                    android:id="@+id/addOutfitButton"
                     style="?attr/materialButtonOutlinedStyle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:text="@string/outfit_unconfirm"
+                    android:text="@string/outfit_add"
+                    android:visibility="gone" />
+
+                <!-- 오늘 외출 안 함 / 외출할래요 (외출 안 하면 착용 기록을 남기지 않는다) -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/stayHomeButton"
+                    style="?attr/borderlessButtonStyle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/outfit_stay_home"
                     android:visibility="gone" />
             </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- ───── 9단계: 오늘 입은 옷에 냄새·비·땀·얼룩 기록 (오늘 착용 기록이 있을 때만) ───── -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/careCard"
+            style="?attr/materialCardViewElevatedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <include
+                android:id="@+id/careButtons"
+                layout="@layout/view_care_buttons" />
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

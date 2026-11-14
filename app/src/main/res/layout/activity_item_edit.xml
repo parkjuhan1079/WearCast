@@ -136,7 +136,53 @@
                                 android:layout_marginStart="4dp"
                                 android:text="@string/item_adjust_gauge" />
                         </LinearLayout>
+
+                        <!-- 9단계: 환기 중인 옷 "냄새 빠졌어?" (물어볼 날에만 보임) -->
+                        <LinearLayout
+                            android:id="@+id/smellCheckRow"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:visibility="gone"
+                            tools:visibility="visible">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="@string/card_smell_title"
+                                android:textAppearance="?attr/textAppearanceBodyLarge" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/smellStillButton"
+                                style="?attr/borderlessButtonStyle"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/card_smell_still" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/smellGoneButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="4dp"
+                                android:text="@string/card_smell_gone" />
+                        </LinearLayout>
                     </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 9단계: 냄새·비·땀·얼룩 기록 (세탁 관리하는 옷만) -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/careCard"
+                    style="?attr/materialCardViewElevatedStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp">
+
+                    <include
+                        android:id="@+id/careButtons"
+                        layout="@layout/view_care_buttons" />
                 </com.google.android.material.card.MaterialCardView>
 
                 <!-- 정보 -->
@@ -226,6 +272,13 @@
                             android:lineSpacingExtra="4dp"
                             android:text="@string/item_wear_empty"
                             android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+                        <!-- 9단계: 기록 한 줄씩 (누르면 수정·삭제). 코드에서 넣는다 -->
+                        <LinearLayout
+                            android:id="@+id/detailWearList"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 

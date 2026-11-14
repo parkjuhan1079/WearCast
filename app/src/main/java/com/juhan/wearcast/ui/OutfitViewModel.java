@@ -9,6 +9,7 @@ import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.juhan.wearcast.data.AppSettings;
+import com.juhan.wearcast.data.CareRepository;
 import com.juhan.wearcast.data.CatalogLoader;
 import com.juhan.wearcast.data.ClosetRepository;
 import com.juhan.wearcast.data.WearRecordRepository;
@@ -57,7 +58,27 @@ public class OutfitViewModel extends AndroidViewModel {
         NO_FORECAST,  // 그 날짜·시간의 예보가 없다
         EMPTY,        // 입을 상의나 하의가 없다
         READY,        // 추천 결과 있음
-        CONFIRMED     // "이걸로 입을게"로 확정한 코디
+        CONFIRMED,    // "이걸로 입을게"로 확정한 코디 (그날 착용 기록 전부)
+        STAY_HOME     // "오늘 외출 안 함"
+    }
+
+    /** 그날 착용 기록 하나 (확정 코디 화면에 기록마다 한 묶음씩 보여준다) */
+    public static class DayRecord {
+        public final long id;
+        public final int seq;
+        /** "09:00~18:00". 시간을 모르는 기록이면 null */
+        public final String timeText;
+        public final WornOutfit worn;
+        /** 이 기록의 옷 id (수정 창에서 미리 체크) */
+        public final List<Long> itemIds;
+
+        DayRecord(long id, int seq, String timeText, WornOutfit worn, List<Long> itemIds) {
+            this.id = id;
+            this.seq = seq;
+            this.timeText = timeText;
+            this.worn = worn;
+            this.itemIds = itemIds;
+        }
     }
 
     /** 화면에 보여줄 것 묶음 */
@@ -82,6 +103,10 @@ public class OutfitViewModel extends AndroidViewModel {
         public final Garment carry;
         /** 안내 문구 (공통 + 코디별) */
         public final List<String> notes;
+        /** CONFIRMED: 그날 착용 기록 전부 (순번 순). 그 밖에는 빈 목록 */
+        public List<DayRecord> dayRecords = new ArrayList<>();
+        /** 오늘 착용 기록이 있음 → 냄새·오염 기록 버튼을 보여준다 */
+        public boolean todayHasRecords;
 
         Display(State state, boolean tomorrow, LocalDate date, WeatherAnalyzer.Summary summary,
                 List<WeatherWarning> warnings, OutfitRecommender.Outfit outfit,
@@ -112,6 +137,8 @@ public class OutfitViewModel extends AndroidViewModel {
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final WearRecordRepository wearRepository;
+    private final CareRepository careRepository;
+    private final AppSettings settings;
     private final LiveData<WeatherData> weather = WeatherRepository.getInstance().getWeatherData();
     private final LiveData<List<ClothingItem>> items;
     private final LiveData<List<RecordWithItems>> records;
@@ -137,7 +164,6 @@ public class OutfitViewModel extends AndroidViewModel {
     // 마지막 계산에 쓴 값 (옷 바꾸기·확정할 때 다시 쓴다)
     private List<Garment> lastGarments = new ArrayList<>();
     private OutfitRecommender.Conditions lastConditions;
-    private Long confirmedRecordId;
 
     /** 입력·날씨·옷장·기록 중 하나라도 바뀌면 recompute()로 새 결과를 만든다. */
     private final MediatorLiveData<Display> display = new MediatorLiveData<>();
@@ -146,8 +172,9 @@ public class OutfitViewModel extends AndroidViewModel {
         super(application);
         items = new ClosetRepository(application).observeAll();
         wearRepository = new WearRecordRepository(application);
+        careRepository = new CareRepository(application);
         records = wearRepository.observeSince(Clock.today().minusDays(HISTORY_DAYS));
-        AppSettings settings = new AppSettings(application);
+        settings = new AppSettings(application);
         start.setValue(settings.getDefaultStart());
         end.setValue(settings.getDefaultEnd());
 
@@ -321,13 +348,82 @@ public class OutfitViewModel extends AndroidViewModel {
         list.add(item);
     }
 
-    /** "다시 고르기": 확정을 취소한다 (그 착용 기록을 지운다) */
-    public void unconfirm() {
-        if (confirmedRecordId != null) {
-            rank = 0;
-            custom = null;
-            wearRepository.deleteRecord(confirmedRecordId, null);
+    // ═════════════════════════════ 9단계: 하루 여러 번 · 기록 수정·삭제 · 외출 안 함 ═════════════════════════════
+
+    /**
+     * "코디 추가": 갈아입은 옷을 그 날짜의 새 착용 기록(순번 +1)으로 저장한다 → 각각 착용 1회.
+     * 활동 시간·땀 체크는 지금 입력 값, 최고 체감은 그 날짜 예보(없으면 하루 날씨 기록)에서 가져온다.
+     */
+    public void addOutfit(List<ClothingItem> picked) {
+        Display d = display.getValue();
+        ClothingCatalog c = catalog.getValue();
+        LocalTime from = start.getValue();
+        LocalTime to = end.getValue();
+        if (d == null || d.date == null || c == null || picked.isEmpty()) {
+            return;
         }
+        WearRecord record = new WearRecord();
+        record.date = d.date.toString();
+        record.startTime = from != null ? from.toString() : null;
+        record.endTime = to != null ? to.toString() : null;
+        record.sweaty = isSweaty();
+        boolean lookUpFeels = d.summary == null;
+        if (d.summary != null) {
+            record.maxFeels = d.summary.maxFeels;
+            record.rainy = d.summary.maxPop >= LaundryCalculator.RAINY_POP;
+        }
+        settings.setStayHome(d.date, false);
+        wearRepository.saveOutfit(record, OutfitPicker.toRecordItems(picked, c), lookUpFeels, null);
+    }
+
+    /** 착용 기록 수정: 입은 옷을 바꾼다 (게이지는 LaundryStates가 자동으로 다시 계산) */
+    public void editRecord(long recordId, List<ClothingItem> picked) {
+        ClothingCatalog c = catalog.getValue();
+        if (c == null || picked.isEmpty()) {
+            return;
+        }
+        wearRepository.updateItems(recordId, OutfitPicker.toRecordItems(picked, c), null);
+    }
+
+    /**
+     * 착용 기록 삭제. 그날 그 옷들의 냄새·오염 기록도 정리된다 (WearRecordRepository).
+     * 마지막 기록을 지우면 다시 추천 화면이 된다 (예전의 "다시 고르기").
+     */
+    public void deleteRecord(long recordId) {
+        rank = 0;
+        custom = null;
+        wearRepository.deleteRecord(recordId, null);
+    }
+
+    /** "오늘 외출 안 함" 켜기/끄기 (외출 안 하면 착용 기록을 남기지 않는다) */
+    public void setStayHome(boolean stayHome) {
+        settings.setStayHome(Clock.today(), stayHome);
+        recompute();
+    }
+
+    // ═════════════════════════════ 9단계: 냄새·비·땀·얼룩 기록 ═════════════════════════════
+
+    /** 오늘 입은 옷 중 이 기록에 해당하는 옷 (창에서 자동으로 체크된다) */
+    public List<ClothingItem> careCandidates(String type) {
+        ClothingCatalog c = catalog.getValue();
+        if (c == null) {
+            return new ArrayList<>();
+        }
+        return CareDialogs.candidates(type, records.getValue(), Clock.today(), items.getValue(),
+                c, null);
+    }
+
+    /** 고른 옷에 오늘 날짜로 기록 → 게이지·상태가 자동으로 다시 계산된다 */
+    public void recordCare(String type, List<ClothingItem> picked) {
+        careRepository.record(Clock.today(), type, CareDialogs.idsOf(picked), null);
+    }
+
+    public List<ClothingItem> getCloset() {
+        return items.getValue();
+    }
+
+    public Map<Long, LaundryCalculator.Result> getStates() {
+        return laundry.getValue();
     }
 
     // ═════════════════════════════ 계산 ═════════════════════════════
@@ -344,7 +440,6 @@ public class OutfitViewModel extends AndroidViewModel {
         Map<Long, LaundryCalculator.Result> states = laundry.getValue();
         LocalTime from = start.getValue();
         LocalTime to = end.getValue();
-        confirmedRecordId = null;
         if (data == null || closet == null || saved == null || c == null || states == null
                 || from == null || to == null) {
             display.setValue(Display.simple(State.LOADING, false, null, new ArrayList<>()));
@@ -357,58 +452,85 @@ public class OutfitViewModel extends AndroidViewModel {
         boolean tomorrow = WeatherAnalyzer.isActivityOver(today, from, to, now);
         LocalDate date = tomorrow ? today.plusDays(1) : today;
 
-        WeatherAnalyzer.Summary summary =
-                WeatherAnalyzer.analyzeActivity(data.hourlyPoints(), date, from, to, now);
-        if (summary == null) {
-            display.setValue(Display.simple(State.NO_FORECAST, tomorrow, date, new ArrayList<>()));
-            return;
-        }
-        List<WeatherWarning> warnings = WeatherAnalyzer.activityWarnings(summary);
-
         List<Garment> garments = toGarments(closet, c, states);
         Map<Long, Garment> byId = new HashMap<>();
         for (Garment g : garments) {
             byId.put(g.id, g);
         }
+        // 착용 기록 → 신선도용 기록(history), 그 날짜의 기록들(dayRecords)
         List<WornOutfit> history = new ArrayList<>();
-        RecordWithItems confirmed = null;
-        WornOutfit confirmedWorn = null;
+        List<DayRecord> dayRecords = new ArrayList<>();
+        WornOutfit mainWorn = null; // 그날 상의·하의가 다 있는 마지막 기록 (안내 문구용)
+        boolean todayHasRecords = false;
         for (RecordWithItems r : saved) {
             WornOutfit worn = toWorn(r, byId);
             if (worn == null) {
                 continue;
             }
             history.add(worn);
-            if (worn.date.equals(date) && worn.top != null && worn.bottom != null) {
-                confirmed = r;       // 그날 기록이 여러 개면 마지막(순번이 큰) 것
-                confirmedWorn = worn;
+            if (worn.date.equals(today)) {
+                todayHasRecords = true;
+            }
+            if (worn.date.equals(date)) {
+                dayRecords.add(new DayRecord(r.record.id, r.record.seq, timeText(r.record),
+                        worn, itemIdsOf(r)));
+                if (worn.top != null && worn.bottom != null) {
+                    mainWorn = worn;
+                }
             }
         }
 
-        OutfitRecommender.Conditions conditions = new OutfitRecommender.Conditions(
-                summary, activityHours(from, to), isIndoor(), isSweaty(), isSmelly(),
-                date, seed, history);
+        WeatherAnalyzer.Summary summary =
+                WeatherAnalyzer.analyzeActivity(data.hourlyPoints(), date, from, to, now);
+        List<WeatherWarning> warnings = summary != null
+                ? WeatherAnalyzer.activityWarnings(summary) : new ArrayList<>();
+        OutfitRecommender.Conditions conditions = summary == null ? null
+                : new OutfitRecommender.Conditions(summary, activityHours(from, to), isIndoor(),
+                isSweaty(), isSmelly(), date, seed, history);
         lastGarments = garments;
         lastConditions = conditions;
 
-        // 2) 확정한 코디가 있으면 그대로 보여준다 (게이지가 바뀌어도 다시 추천하지 않는다)
-        if (confirmed != null) {
-            confirmedRecordId = confirmed.record.id;
-            OutfitRecommender.Outfit o = OutfitRecommender.assemble(confirmedWorn.outer,
-                    confirmedWorn.mid, confirmedWorn.top, confirmedWorn.under, confirmedWorn.bottom,
-                    confirmedWorn.bottomUnder, confirmedWorn.shoes, confirmedWorn.accessories,
-                    conditions, null);
-            display.setValue(new Display(State.CONFIRMED, tomorrow, date, summary, warnings, o,
-                    null, 0, 1, false, null, new ArrayList<>(o.notes)));
+        // 2) 그 날짜에 착용 기록이 있으면 기록 전부를 보여준다 (게이지가 바뀌어도 다시 추천하지 않는다)
+        if (!dayRecords.isEmpty()) {
+            OutfitRecommender.Outfit o = null;
+            List<String> notes = new ArrayList<>();
+            if (mainWorn != null && conditions != null) {
+                o = OutfitRecommender.assemble(mainWorn.outer, mainWorn.mid, mainWorn.top,
+                        mainWorn.under, mainWorn.bottom, mainWorn.bottomUnder, mainWorn.shoes,
+                        mainWorn.accessories, conditions, null);
+                notes.addAll(o.notes);
+            }
+            Display d = new Display(State.CONFIRMED, tomorrow, date, summary, warnings, o,
+                    null, 0, 1, false, null, notes);
+            d.dayRecords = dayRecords;
+            d.todayHasRecords = todayHasRecords;
+            display.setValue(d);
             return;
         }
 
-        // 3) 추천
+        // 3) "오늘 외출 안 함"
+        if (!tomorrow && settings.isStayHome(today)) {
+            Display d = Display.simple(State.STAY_HOME, false, date, new ArrayList<>());
+            d.todayHasRecords = todayHasRecords;
+            display.setValue(d);
+            return;
+        }
+
+        if (summary == null) {
+            Display d = Display.simple(State.NO_FORECAST, tomorrow, date, new ArrayList<>());
+            d.todayHasRecords = todayHasRecords;
+            display.setValue(d);
+            return;
+        }
+
+        // 4) 추천
         OutfitRecommender.Result result = OutfitRecommender.recommend(garments, conditions);
         List<String> notes = new ArrayList<>(result.notes);
         if (result.outfits.isEmpty()) {
-            display.setValue(new Display(State.EMPTY, tomorrow, date, summary, warnings, null,
-                    result.targets, 0, 0, false, result.carry, notes));
+            Display d = new Display(State.EMPTY, tomorrow, date, summary, warnings, null,
+                    result.targets, 0, 0, false, result.carry, notes);
+            d.todayHasRecords = todayHasRecords;
+            display.setValue(d);
             return;
         }
         rank = Math.min(rank, result.outfits.size() - 1);
@@ -422,8 +544,28 @@ public class OutfitViewModel extends AndroidViewModel {
             edited = true;
         }
         notes.addAll(shown.notes);
-        display.setValue(new Display(State.READY, tomorrow, date, summary, warnings, shown,
-                result.targets, rank, result.outfits.size(), edited, result.carry, notes));
+        Display d = new Display(State.READY, tomorrow, date, summary, warnings, shown,
+                result.targets, rank, result.outfits.size(), edited, result.carry, notes);
+        d.todayHasRecords = todayHasRecords;
+        display.setValue(d);
+    }
+
+    /** "09:00~18:00". 시간을 모르는 기록("어제 뭐 입었어?"로 넣은 기록)이면 null */
+    private static String timeText(WearRecord record) {
+        if (record.startTime == null || record.endTime == null) {
+            return null;
+        }
+        return record.startTime + "~" + record.endTime;
+    }
+
+    private static List<Long> itemIdsOf(RecordWithItems r) {
+        List<Long> ids = new ArrayList<>();
+        if (r.items != null) {
+            for (WearRecordItem i : r.items) {
+                ids.add(i.itemId);
+            }
+        }
+        return ids;
     }
 
     /** 활동 시간 길이 (시간). 끝이 시작보다 이르면 자정을 넘긴 것으로 본다. */
