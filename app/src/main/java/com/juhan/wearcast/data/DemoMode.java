@@ -16,6 +16,7 @@ import com.juhan.wearcast.data.db.WearRecordItem;
 import com.juhan.wearcast.domain.ClothingCatalog;
 import com.juhan.wearcast.domain.WearRoles;
 import com.juhan.wearcast.util.Clock;
+import com.juhan.wearcast.util.DayWatcher;
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -119,6 +120,7 @@ public class DemoMode {
 
     private void publish() {
         state.setValue(new State(isEnabled(), Clock.today()));
+        DayWatcher.check(); // 11단계: 날짜를 넘기거나 시연 모드를 켜고 끄면 화면들이 새 날짜로 다시 계산
     }
 
     // ─────────────────────────── 켜기 / 끄기 ───────────────────────────

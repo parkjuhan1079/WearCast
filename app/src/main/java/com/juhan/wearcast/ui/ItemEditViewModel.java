@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -50,6 +51,8 @@ public class ItemEditViewModel extends AndroidViewModel {
 
     private long itemId = 0; // 0이면 새 옷
     private boolean started = false;
+    /** 새 옷을 저장하는 중인지 (두 번 저장 막기) */
+    private boolean saving = false;
     /** 새 옷 등록에서 대분류 → 세부 종류 → 색 고르기 창을 이미 띄웠는지 (화면 회전 시 다시 띄우지 않게) */
     public boolean pickersShown = false;
 
@@ -302,6 +305,31 @@ public class ItemEditViewModel extends AndroidViewModel {
         return subTypeId != null && colorId != null && materialId != null && washMethod != null;
     }
 
+    /**
+     * 11단계: 저장하지 않은 입력이 있는지 (뒤로 가기를 눌렀을 때 "저장하지 않고 나갈까요?"를 물어볼지).
+     * 새 옷: 대분류라도 골랐으면 true. 수정: DB의 값과 하나라도 다르면 true.
+     */
+    public boolean hasUnsavedChanges() {
+        if (!Boolean.TRUE.equals(editing.getValue())) {
+            return false; // 상세 화면
+        }
+        if (isNew()) {
+            return categoryId != null;
+        }
+        ClothingItem current = item != null ? item.getValue() : null;
+        if (current == null) {
+            return false;
+        }
+        String newMemo = memo != null ? memo.trim() : "";
+        String oldMemo = current.memo != null ? current.memo : "";
+        return !Objects.equals(subTypeId, current.subType)
+                || !Objects.equals(colorId, current.color)
+                || !Objects.equals(materialId, current.material)
+                || !Objects.equals(washMethod, current.washMethod)
+                || warmthAdj != current.warmthAdj
+                || !newMemo.equals(oldMemo);
+    }
+
     // ─────────────────────────── 저장 / 삭제 ───────────────────────────
 
     public void save() {
@@ -310,9 +338,16 @@ public class ItemEditViewModel extends AndroidViewModel {
             return;
         }
         ClothingCatalog.SubType subType = c.subType(subTypeId);
-        ClothingCatalog.Material material = subType.material(materialId);
+        ClothingCatalog.Material material = subType != null ? subType.material(materialId) : null;
+        if (subType == null || material == null) {
+            return; // 표에 없는 종류·소재(예전 데이터)면 저장하지 않는다 → 세부 종류·소재를 다시 고르면 된다
+        }
 
         if (isNew()) {
+            if (saving) {
+                return; // 저장 중에 화면을 돌려 버튼이 다시 켜져도 두 번 저장하지 않는다
+            }
+            saving = true;
             // 같은 옷 count벌 = DB에 count줄
             List<ClothingItem> items = new ArrayList<>();
             for (int i = 0; i < count; i++) {

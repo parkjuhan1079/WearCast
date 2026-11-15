@@ -19,6 +19,7 @@ import com.juhan.wearcast.data.db.ClothingItem;
 import com.juhan.wearcast.databinding.FragmentClosetBinding;
 import com.juhan.wearcast.domain.ClothingCatalog;
 import com.juhan.wearcast.domain.LaundryCalculator;
+import com.juhan.wearcast.util.DayWatcher;
 
 import java.util.List;
 
@@ -64,6 +65,8 @@ public class ClosetFragment extends Fragment implements ClosetAdapter.Listener {
         // 옷이 바뀌면 탭의 옷 수("상의 12")를 다시 쓴다.
         viewModel.getItems().observe(getViewLifecycleOwner(), items -> updateTabCounts());
         viewModel.getGroups().observe(getViewLifecycleOwner(), this::showGroups);
+        // 11단계: 화면을 보고 있는 중에 자정이 지나도 세탁 상태를 새 날짜로 다시 계산
+        DayWatcher.getToday().observe(getViewLifecycleOwner(), day -> viewModel.refreshStates());
     }
 
     private void setUpTabs(ClothingCatalog catalog) {
@@ -130,10 +133,10 @@ public class ClosetFragment extends Fragment implements ClosetAdapter.Listener {
             labels[i] = getString(R.string.closet_pick_one_item, i + 1,
                     getString(ClothingStatus.labelRes(r)), ClothingStatus.gaugePercent(r));
         }
-        new MaterialAlertDialogBuilder(requireContext())
+        Dialogs.show(requireContext(), new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(groupName(group))
                 .setItems(labels, (dialog, which) -> openItem(group.items.get(which)))
-                .show();
+                .create());
     }
 
     @Override
@@ -160,7 +163,7 @@ public class ClosetFragment extends Fragment implements ClosetAdapter.Listener {
                         }
                     });
         }
-        dialog.show();
+        Dialogs.show(requireContext(), dialog.create());
     }
 
     private String groupName(ClothingGroup group) {

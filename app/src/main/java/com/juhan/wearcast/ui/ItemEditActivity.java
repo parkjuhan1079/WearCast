@@ -115,7 +115,25 @@ public class ItemEditActivity extends AppCompatActivity {
         render();
     }
 
+    /**
+     * 뒤로 가기 (툴바 화살표·휴대폰 뒤로 가기·취소 버튼).
+     * 11단계: 저장하지 않은 입력이 있으면 바로 버리지 않고 "저장하지 않고 나갈까요?"를 먼저 묻는다.
+     */
     private void goBack() {
+        if (viewModel.hasUnsavedChanges()) {
+            Dialogs.show(this, new MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.item_discard_title)
+                    .setMessage(R.string.item_discard_message)
+                    .setNegativeButton(R.string.item_discard_keep, null)
+                    .setPositiveButton(R.string.item_discard_confirm, (d, w) -> discard())
+                    .create());
+        } else {
+            discard();
+        }
+    }
+
+    /** 입력을 버린다: 수정 중이면 상세로, 새 옷 등록이나 상세 화면이면 화면을 닫는다. */
+    private void discard() {
         if (!viewModel.isNew() && Boolean.TRUE.equals(viewModel.getEditing().getValue())) {
             viewModel.cancelEditing(); // 저장하지 않고 상세로
         } else {
@@ -161,13 +179,13 @@ public class ItemEditActivity extends AppCompatActivity {
             if (item == null) {
                 return;
             }
-            new MaterialAlertDialogBuilder(this)
+            Dialogs.show(this, new MaterialAlertDialogBuilder(this)
                     .setTitle(getString(R.string.closet_delete_title,
                             catalog.displayName(item.subType, item.color, item.warmthAdj)))
                     .setMessage(R.string.closet_delete_message)
                     .setNegativeButton(R.string.cancel, null)
                     .setPositiveButton(R.string.delete, (d, w) -> viewModel.delete())
-                    .show();
+                    .create());
         });
 
         // 세탁 게이지 손으로 고치기 (기능 8번)
@@ -221,14 +239,14 @@ public class ItemEditActivity extends AppCompatActivity {
         box.setPadding(pad, pad / 2, pad, 0);
         box.addView(slider);
 
-        new MaterialAlertDialogBuilder(this)
+        Dialogs.show(this, new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.item_adjust_gauge)
                 .setMessage(R.string.item_adjust_gauge_message)
                 .setView(box)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.item_adjust_save,
                         (d, w) -> viewModel.setGauge(Math.round(slider.getValue())))
-                .show();
+                .create());
     }
 
     private void showDetail(ClothingItem item) {
@@ -359,7 +377,7 @@ public class ItemEditActivity extends AppCompatActivity {
     /** 착용 기록 하나: 수정 / 삭제 */
     private void showRecordMenu(WearRecord record) {
         String[] options = {getString(R.string.outfit_record_edit), getString(R.string.delete)};
-        new MaterialAlertDialogBuilder(this)
+        Dialogs.show(this, new MaterialAlertDialogBuilder(this)
                 .setTitle(getString(R.string.record_menu_title, formatDate(record.date)))
                 .setItems(options, (d, which) -> {
                     if (which == 0) {
@@ -369,7 +387,7 @@ public class ItemEditActivity extends AppCompatActivity {
                     }
                 })
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                .create());
     }
 
     private void editRecord(WearRecord record) {
@@ -385,7 +403,7 @@ public class ItemEditActivity extends AppCompatActivity {
     }
 
     private void confirmDeleteRecord(WearRecord record) {
-        new MaterialAlertDialogBuilder(this)
+        Dialogs.show(this, new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.outfit_record_delete_title)
                 .setMessage(R.string.outfit_record_delete_message)
                 .setNegativeButton(R.string.cancel, null)
@@ -393,7 +411,7 @@ public class ItemEditActivity extends AppCompatActivity {
                     viewModel.deleteRecord(record.id);
                     Toast.makeText(this, R.string.record_deleted, Toast.LENGTH_SHORT).show();
                 })
-                .show();
+                .create());
     }
 
     private static String formatDate(String isoDate) {

@@ -48,6 +48,20 @@ public final class DemoWeather {
         }
     }
 
+    // ───── 11단계: 입력 칸마다 넣을 수 있는 범위 (화면에서 범위 밖이면 그 칸에 안내를 띄운다) ─────
+    // 시연용 입력 검사일 뿐 추천·경고 기준(PLAN 4장)과는 관계없다. 폭염(35°)·한파(−12°) 시연이 들어가도록 넉넉하게 잡았다.
+    public static final double TEMP_MIN = -40;
+    public static final double TEMP_MAX = 50;
+    public static final double PERCENT_MIN = 0;
+    public static final double PERCENT_MAX = 100;
+    public static final double WIND_MIN = 0;
+    public static final double WIND_MAX = 60;
+
+    /** 값이 min~max 안의 보통 숫자인지 (NaN·무한대도 거른다: "NaN"도 Double.parseDouble로 읽히기 때문) */
+    public static boolean inRange(double value, double min, double max) {
+        return !Double.isNaN(value) && !Double.isInfinite(value) && value >= min && value <= max;
+    }
+
     private DemoWeather() {
     }
 

@@ -2,6 +2,8 @@ package com.juhan.wearcast.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
 
 import androidx.activity.EdgeToEdge;
@@ -18,6 +20,7 @@ import com.juhan.wearcast.R;
 import com.juhan.wearcast.data.AppSettings;
 import com.juhan.wearcast.data.DemoMode;
 import com.juhan.wearcast.databinding.ActivityMainBinding;
+import com.juhan.wearcast.util.DayWatcher;
 
 /**
  * 앱의 첫 화면. 하단 메뉴(오늘·옷장·세탁·설정)를 누르면 위쪽 영역의 Fragment를 바꿔 끼운다.
@@ -76,6 +79,44 @@ public class MainActivity extends AppCompatActivity {
         if (savedInstanceState == null) {
             showFragment(new TodayFragment());
         }
+    }
+
+    // ─────────────────────────── 11단계: 날짜 바뀜 확인 ───────────────────────────
+
+    /** 자정 타이머를 돌리는 Handler (메인 스레드에서 실행) */
+    private final Handler midnightHandler = new Handler(Looper.getMainLooper());
+
+    /** 자정이 되면: 새 날짜를 알리고(DayWatcher) 다음 자정 타이머를 다시 건다 */
+    private final Runnable midnightTask = new Runnable() {
+        @Override
+        public void run() {
+            DayWatcher.check();
+            scheduleMidnight();
+        }
+    };
+
+    private void scheduleMidnight() {
+        midnightHandler.removeCallbacks(midnightTask);
+        // 자정 1초 뒤에 확인한다 (딱 자정이면 아직 어제로 계산될 수 있어서)
+        midnightHandler.postDelayed(midnightTask, DayWatcher.millisUntilMidnight() + 1000);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (binding == null) {
+            return; // 세팅 화면으로 넘어가는 중
+        }
+        // 다음 날 다시 열었으면 여기서 새 날짜를 알린다 → 화면들이 새 날짜로 다시 계산
+        DayWatcher.check();
+        // 화면이 보이는 동안 자정이 지나면 타이머가 알린다
+        scheduleMidnight();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        midnightHandler.removeCallbacks(midnightTask); // 안 보일 때는 타이머를 끈다 (다시 보이면 onResume에서 확인)
     }
 
     // fragmentContainer 자리에 있던 Fragment를 새 Fragment로 교체한다.

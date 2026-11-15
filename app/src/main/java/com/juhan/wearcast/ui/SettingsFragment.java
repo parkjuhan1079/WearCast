@@ -115,7 +115,7 @@ public class SettingsFragment extends Fragment {
     /** TimePickerDialog: 시계 모양 창에서 시각을 고르면 콜백으로 시·분이 온다. */
     private void pickTime(boolean isStart) {
         LocalTime current = isStart ? settings.getDefaultStart() : settings.getDefaultEnd();
-        new TimePickerDialog(requireContext(), (picker, hour, minute) -> {
+        Dialogs.show(requireContext(), new TimePickerDialog(requireContext(), (picker, hour, minute) -> {
             LocalTime picked = LocalTime.of(hour, minute);
             LocalTime start = isStart ? picked : settings.getDefaultStart();
             LocalTime end = isStart ? settings.getDefaultEnd() : picked;
@@ -123,7 +123,7 @@ public class SettingsFragment extends Fragment {
             showTimes();
             Toast.makeText(requireContext(), getString(R.string.settings_time_saved,
                     start.toString(), end.toString()), Toast.LENGTH_SHORT).show();
-        }, current.getHour(), current.getMinute(), true).show();
+        }, current.getHour(), current.getMinute(), true));
     }
 
     // ═════════════════════════════ 시연 모드 켜기·끄기 ═════════════════════════════
@@ -149,7 +149,7 @@ public class SettingsFragment extends Fragment {
     }
 
     private void confirmStart() {
-        new MaterialAlertDialogBuilder(requireContext())
+        Dialogs.show(requireContext(), new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.demo_start_title)
                 .setMessage(R.string.demo_start_message)
                 .setNegativeButton(R.string.cancel, null)
@@ -161,28 +161,29 @@ public class SettingsFragment extends Fragment {
                     Toast.makeText(context, error == null ? context.getString(R.string.demo_started)
                             : context.getString(R.string.demo_failed, error), Toast.LENGTH_LONG).show();
                 }))
-                .show();
+                .create());
     }
 
     private void confirmStop() {
-        new MaterialAlertDialogBuilder(requireContext())
+        Dialogs.show(requireContext(), new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.demo_stop_title)
                 .setMessage(R.string.demo_stop_message)
                 .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.demo_stop_confirm, (d, w) -> demoMode.stop(error -> {
-                    Context context = getContext();
-                    if (context == null) {
-                        return;
-                    }
-                    Toast.makeText(context, error == null ? context.getString(R.string.demo_stopped)
-                            : context.getString(R.string.demo_failed, error), Toast.LENGTH_LONG).show();
-                    // DB를 닫았다가 새로 열었으므로, 예전 DB를 붙잡고 있던 화면들을 모두 닫고 처음부터 다시 연다.
-                    // CLEAR_TASK: 지금 열린 화면(Activity)을 전부 닫는다 / NEW_TASK: 새로 시작한다
-                    Intent intent = new Intent(context, MainActivity.class);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    startActivity(intent);
-                }))
-                .show();
+                .setPositiveButton(R.string.demo_stop_confirm, (d, w) -> {
+                    // 되돌리는 사이에 화면을 돌리면 이 Fragment는 사라지므로, 앱 전체의 Context를 미리 받아 둔다.
+                    // (그래야 회전한 뒤에도 아래의 "처음부터 다시 열기"가 꼭 실행된다)
+                    Context app = requireContext().getApplicationContext();
+                    demoMode.stop(error -> {
+                        Toast.makeText(app, error == null ? app.getString(R.string.demo_stopped)
+                                : app.getString(R.string.demo_failed, error), Toast.LENGTH_LONG).show();
+                        // DB를 닫았다가 새로 열었으므로, 예전 DB를 붙잡고 있던 화면들을 모두 닫고 처음부터 다시 연다.
+                        // CLEAR_TASK: 지금 열린 화면(Activity)을 전부 닫는다 / NEW_TASK: 새로 시작한다
+                        Intent intent = new Intent(app, MainActivity.class);
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                        app.startActivity(intent);
+                    });
+                })
+                .create());
     }
 
     // ═════════════════════════════ 시연 날씨 입력 ═════════════════════════════
@@ -195,24 +196,47 @@ public class SettingsFragment extends Fragment {
         binding.demoHumidityEdit.setText(String.valueOf(in.humidity));
     }
 
-    /** 입력 칸 5개를 읽어 적용한다. 빈 칸이나 숫자가 아닌 값이 있으면 안내만 한다. */
+    /**
+     * 입력 칸 5개를 읽어 적용한다.
+     * 빈 칸·숫자가 아닌 값·범위 밖의 값(습도 150, 강수확률 −10 등)이 있으면 그 칸에 안내를 띄우고 적용하지 않는다.
+     */
     private void applyDemoWeather() {
-        try {
-            DemoWeather.Input input = new DemoWeather.Input(
-                    number(binding.demoTempEdit), number(binding.demoFeelsEdit),
-                    (int) Math.round(number(binding.demoPopEdit)), number(binding.demoWindEdit),
-                    (int) Math.round(number(binding.demoHumidityEdit)));
-            demoMode.setInput(input);
-            fillDemoInput(input); // 범위를 벗어난 값(강수확률 120 등)은 고친 값으로 다시 보여준다
-            Toast.makeText(requireContext(), R.string.demo_applied, Toast.LENGTH_SHORT).show();
-        } catch (NumberFormatException e) {
+        Double temp = readNumber(binding.demoTempEdit, DemoWeather.TEMP_MIN, DemoWeather.TEMP_MAX);
+        Double feels = readNumber(binding.demoFeelsEdit, DemoWeather.TEMP_MIN, DemoWeather.TEMP_MAX);
+        Double pop = readNumber(binding.demoPopEdit, DemoWeather.PERCENT_MIN, DemoWeather.PERCENT_MAX);
+        Double wind = readNumber(binding.demoWindEdit, DemoWeather.WIND_MIN, DemoWeather.WIND_MAX);
+        Double humidity = readNumber(binding.demoHumidityEdit,
+                DemoWeather.PERCENT_MIN, DemoWeather.PERCENT_MAX);
+        if (temp == null || feels == null || pop == null || wind == null || humidity == null) {
             Toast.makeText(requireContext(), R.string.demo_invalid, Toast.LENGTH_SHORT).show();
+            return; // 잘못된 칸에는 setError로 빨간 안내가 떠 있다
         }
+        DemoWeather.Input input = new DemoWeather.Input(temp, feels,
+                (int) Math.round(pop), wind, (int) Math.round(humidity));
+        demoMode.setInput(input);
+        fillDemoInput(input);
+        Toast.makeText(requireContext(), R.string.demo_applied, Toast.LENGTH_SHORT).show();
     }
 
-    private static double number(EditText edit) {
+    /**
+     * 칸의 숫자를 읽는다. 비었거나 숫자가 아니거나 min~max 밖이면 그 칸에 안내(setError)를 띄우고 null.
+     * (Double: 대문자라서 "값 없음(null)"을 돌려줄 수 있다)
+     */
+    private Double readNumber(EditText edit, double min, double max) {
         String text = edit.getText() != null ? edit.getText().toString().trim() : "";
-        return Double.parseDouble(text); // 비었으면 NumberFormatException
+        double value;
+        try {
+            value = Double.parseDouble(text);
+        } catch (NumberFormatException e) {
+            edit.setError(getString(R.string.demo_need_number)); // 빈 칸이거나 "-"만 넣었다
+            return null;
+        }
+        if (!DemoWeather.inRange(value, min, max)) {
+            edit.setError(getString(R.string.demo_out_of_range, format(min), format(max)));
+            return null;
+        }
+        edit.setError(null);
+        return value;
     }
 
     /** 15.0 → "15", 2.5 → "2.5" */

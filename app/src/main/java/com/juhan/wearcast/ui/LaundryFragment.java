@@ -17,6 +17,7 @@ import com.juhan.wearcast.R;
 import com.juhan.wearcast.data.db.ClothingItem;
 import com.juhan.wearcast.databinding.FragmentLaundryBinding;
 import com.juhan.wearcast.domain.LaundryCalculator;
+import com.juhan.wearcast.util.DayWatcher;
 
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -67,6 +68,8 @@ public class LaundryFragment extends Fragment implements LaundryAdapter.Listener
         });
 
         viewModel.getScreen().observe(getViewLifecycleOwner(), this::show);
+        // 11단계: 화면을 보고 있는 중에 자정이 지나도 세탁 중 → 깨끗함을 새 날짜로 다시 계산
+        DayWatcher.getToday().observe(getViewLifecycleOwner(), day -> viewModel.refresh());
     }
 
     private void show(LaundryViewModel.Screen screen) {

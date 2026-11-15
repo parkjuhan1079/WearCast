@@ -128,7 +128,7 @@ public final class CareDialogs {
                     + " (" + catalog.categoryName(item.category) + ")";
             checked[i] = true; // 그날 입은 옷은 자동 선택
         }
-        new MaterialAlertDialogBuilder(context)
+        Dialogs.show(context, new MaterialAlertDialogBuilder(context)
                 .setTitle(pickTitleRes(type))
                 // 체크를 바꿀 때마다 checked 배열을 고쳐 둔다
                 .setMultiChoiceItems(names, checked, (dialog, which, isChecked) ->
@@ -147,7 +147,7 @@ public final class CareDialogs {
                         onPicked.onPicked(picked);
                     }
                 })
-                .show();
+                .create());
     }
 
     /** 기록한 뒤 관리법 안내 (종류별로 한 문단씩). picked: 종류 → 기록한 옷 */
@@ -165,11 +165,11 @@ public final class CareDialogs {
         if (sb.length() == 0) {
             return;
         }
-        new MaterialAlertDialogBuilder(context)
+        Dialogs.show(context, new MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.care_guide_title)
                 .setMessage(sb)
                 .setPositiveButton(R.string.ok, null)
-                .show();
+                .create());
     }
 
     /** 종류 하나만 기록했을 때 */

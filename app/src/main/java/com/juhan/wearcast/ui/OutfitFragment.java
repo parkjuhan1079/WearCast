@@ -25,6 +25,7 @@ import com.juhan.wearcast.domain.OutfitRecommender;
 import com.juhan.wearcast.domain.WeatherAnalyzer;
 import com.juhan.wearcast.domain.WeatherWarning;
 import com.juhan.wearcast.domain.WornOutfit;
+import com.juhan.wearcast.util.DayWatcher;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -82,8 +83,9 @@ public class OutfitFragment extends Fragment {
         binding.rank3.setOnClickListener(v -> viewModel.selectRank(2));
         binding.rerollButton.setOnClickListener(v -> viewModel.reroll());
         binding.confirmButton.setOnClickListener(v -> {
-            viewModel.confirm();
-            Toast.makeText(requireContext(), R.string.outfit_confirmed_toast, Toast.LENGTH_SHORT).show();
+            if (viewModel.confirm()) { // 실제로 저장했을 때만 안내
+                Toast.makeText(requireContext(), R.string.outfit_confirmed_toast, Toast.LENGTH_SHORT).show();
+            }
         });
         // 9단계: 코디 추가 / 외출 안 함 / 냄새·오염 기록
         binding.addOutfitButton.setOnClickListener(v -> openAddOutfit());
@@ -97,6 +99,8 @@ public class OutfitFragment extends Fragment {
         viewModel.getStart().observe(getViewLifecycleOwner(), time -> showTimes());
         viewModel.getEnd().observe(getViewLifecycleOwner(), time -> showTimes());
         viewModel.getDisplay().observe(getViewLifecycleOwner(), this::show);
+        // 11단계: 날짜가 바뀌면 새 날짜의 코디(확정 코디·추천)로 다시 계산
+        DayWatcher.getToday().observe(getViewLifecycleOwner(), viewModel::onDayChanged);
     }
 
     /**
@@ -123,14 +127,14 @@ public class OutfitFragment extends Fragment {
         if (current == null) {
             return;
         }
-        new TimePickerDialog(requireContext(), (picker, hour, minute) -> {
+        Dialogs.show(requireContext(), new TimePickerDialog(requireContext(), (picker, hour, minute) -> {
             LocalTime picked = LocalTime.of(hour, minute);
             if (isStart) {
                 viewModel.setStart(picked);
             } else {
                 viewModel.setEnd(picked);
             }
-        }, current.getHour(), current.getMinute(), true).show();
+        }, current.getHour(), current.getMinute(), true));
     }
 
     // ═════════════════════════════ 결과 표시 ═════════════════════════════
@@ -154,7 +158,8 @@ public class OutfitFragment extends Fragment {
         binding.careCard.setVisibility(display.todayHasRecords ? View.VISIBLE : View.GONE);
         // "오늘 외출 안 함": 오늘 코디(내일 코디 아님)이고 아직 기록이 없을 때
         boolean canStayHome = !display.tomorrow && !confirmed
-                && display.state != OutfitViewModel.State.LOADING;
+                && display.state != OutfitViewModel.State.LOADING
+                && display.state != OutfitViewModel.State.NO_WEATHER;
         binding.stayHomeButton.setVisibility(canStayHome ? View.VISIBLE : View.GONE);
         binding.stayHomeButton.setText(stayHome ? R.string.outfit_go_out : R.string.outfit_stay_home);
 
@@ -317,7 +322,7 @@ public class OutfitFragment extends Fragment {
     }
 
     private void confirmDeleteRecord(long recordId) {
-        new MaterialAlertDialogBuilder(requireContext())
+        Dialogs.show(requireContext(), new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.outfit_record_delete_title)
                 .setMessage(R.string.outfit_record_delete_message)
                 .setNegativeButton(R.string.cancel, null)
@@ -325,7 +330,7 @@ public class OutfitFragment extends Fragment {
                     viewModel.deleteRecord(recordId);
                     Toast.makeText(requireContext(), R.string.record_deleted, Toast.LENGTH_SHORT).show();
                 })
-                .show();
+                .create());
     }
 
     /** 냄새·비·땀·얼룩 버튼: 오늘 입은 옷이 체크된 창 → 기록 → 관리법 안내 */
@@ -361,6 +366,10 @@ public class OutfitFragment extends Fragment {
                 return R.string.outfit_no_forecast;
             case EMPTY:
                 return R.string.outfit_empty;
+            case NO_WEATHER:
+                return R.string.outfit_no_weather;
+            case NO_CLOTHES:
+                return R.string.outfit_no_clothes;
             case STAY_HOME:
                 return R.string.outfit_stay_home_status;
             default:
@@ -489,7 +498,7 @@ public class OutfitFragment extends Fragment {
         for (int i = 0; i < options.size(); i++) {
             names[i + offset] = optionName(catalog, options.get(i));
         }
-        new MaterialAlertDialogBuilder(requireContext())
+        Dialogs.show(requireContext(), new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(getString(R.string.outfit_swap_title, getString(slotRes)))
                 .setItems(names, (dialog, which) -> {
                     Garment picked = which < offset ? null : options.get(which - offset);
@@ -501,7 +510,7 @@ public class OutfitFragment extends Fragment {
                     }
                 })
                 .setNegativeButton(R.string.cancel, null)
-                .show();
+                .create());
     }
 
     /** 바꾸기 목록의 이름: "흰 반팔 티", 환기 중이거나 게이지가 있으면 뒤에 붙인다 */

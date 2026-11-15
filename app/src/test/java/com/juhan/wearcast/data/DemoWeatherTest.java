@@ -101,4 +101,27 @@ public class DemoWeatherTest {
         assertFalse(build(12, 10, 20, 2, 50).isRainingNow());
         assertEquals(LocalDate.of(2026, 12, 3), NOW.toLocalDate());
     }
+
+    // ───── 11단계: 시연 날씨 입력 범위 검사 ─────
+
+    @Test
+    public void 범위_밖의_입력은_거른다() {
+        // 습도 150, 강수확률 −10은 0~100 밖
+        assertFalse(DemoWeather.inRange(150, DemoWeather.PERCENT_MIN, DemoWeather.PERCENT_MAX));
+        assertFalse(DemoWeather.inRange(-10, DemoWeather.PERCENT_MIN, DemoWeather.PERCENT_MAX));
+        // 경계값은 들어간다
+        assertTrue(DemoWeather.inRange(0, DemoWeather.PERCENT_MIN, DemoWeather.PERCENT_MAX));
+        assertTrue(DemoWeather.inRange(100, DemoWeather.PERCENT_MIN, DemoWeather.PERCENT_MAX));
+        // 풍속은 음수 불가
+        assertFalse(DemoWeather.inRange(-1, DemoWeather.WIND_MIN, DemoWeather.WIND_MAX));
+    }
+
+    @Test
+    public void 폭염_한파_시연값은_범위_안이고_NaN_무한대는_거른다() {
+        assertTrue(DemoWeather.inRange(35, DemoWeather.TEMP_MIN, DemoWeather.TEMP_MAX));
+        assertTrue(DemoWeather.inRange(-12, DemoWeather.TEMP_MIN, DemoWeather.TEMP_MAX));
+        assertFalse(DemoWeather.inRange(Double.NaN, DemoWeather.TEMP_MIN, DemoWeather.TEMP_MAX));
+        assertFalse(DemoWeather.inRange(Double.POSITIVE_INFINITY,
+                DemoWeather.TEMP_MIN, DemoWeather.TEMP_MAX));
+    }
 }

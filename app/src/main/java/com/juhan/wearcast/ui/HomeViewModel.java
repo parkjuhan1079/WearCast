@@ -100,6 +100,26 @@ public class HomeViewModel extends AndroidViewModel {
         return analysis;
     }
 
+    /** 마지막으로 계산한 날짜 (날짜가 바뀌었는지 확인용) */
+    private LocalDate day = Clock.today();
+
+    /**
+     * 11단계: 날짜가 바뀌었으면(자정이 지남·다음 날 다시 엶·시연 날짜 넘기기)
+     * 받아 둔 날씨로 오늘 최저·최고·경고·어제 비교·예보 변화를 새 날짜 기준으로 다시 계산한다.
+     * @return 날짜가 바뀌었으면 true (홈 화면이 날씨도 새로 받는다)
+     */
+    public boolean onDayChanged(LocalDate newDay) {
+        if (newDay.equals(day)) {
+            return false;
+        }
+        day = newDay;
+        WeatherData data = repository.getWeatherData().getValue();
+        if (data != null) {
+            dbExecutor.execute(() -> analysis.postValue(analyze(data)));
+        }
+        return true;
+    }
+
     /**
      * 오늘 날씨를 DB(DailyWeather)에 저장하고, 하루 최저·최고·경고·어제 비교를 계산한다.
      * ⚠ 백그라운드 스레드에서 부른다 (DB 작업).

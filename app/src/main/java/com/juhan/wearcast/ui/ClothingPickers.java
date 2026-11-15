@@ -38,11 +38,11 @@ public final class ClothingPickers {
         for (int i = 0; i < labels.length; i++) {
             labels[i] = categories.get(i).name;
         }
-        new MaterialAlertDialogBuilder(context)
+        Dialogs.show(context, new MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.picker_category_title)
                 .setItems(labels, (dialog, which) -> onPicked.onPicked(categories.get(which).id))
                 .setOnCancelListener(dialog -> runIfNotNull(onCancel))
-                .show();
+                .create());
     }
 
     /** 세부 종류 고르기 (예: 상의 → 반팔 티, 긴팔 티 …). 상체 옷은 보온 지수, 바지는 기본 등급도 함께 보여준다. */
@@ -62,11 +62,11 @@ public final class ClothingPickers {
                 labels[i] = s.name;
             }
         }
-        new MaterialAlertDialogBuilder(context)
+        Dialogs.show(context, new MaterialAlertDialogBuilder(context)
                 .setTitle(catalog.categoryName(categoryId))
                 .setItems(labels, (dialog, which) -> onPicked.onPicked(subTypes.get(which)))
                 .setOnCancelListener(dialog -> runIfNotNull(onCancel))
-                .show();
+                .create());
     }
 
     /**
@@ -85,11 +85,11 @@ public final class ClothingPickers {
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             labels[i] = label;
         }
-        new MaterialAlertDialogBuilder(context)
+        Dialogs.show(context, new MaterialAlertDialogBuilder(context)
                 .setTitle(context.getString(R.string.picker_color_title, subType.name))
                 .setItems(labels, (dialog, which) -> onPicked.onPicked(colors.get(which)))
                 .setOnCancelListener(dialog -> runIfNotNull(onCancel))
-                .show();
+                .create());
     }
 
     /** 소재 고르기. "캐시미어 · 드라이클리닝"처럼 그 소재의 세탁 방법도 보여준다. */
@@ -101,10 +101,10 @@ public final class ClothingPickers {
             ClothingCatalog.Material m = subType.materials.get(i);
             labels[i] = m.name + " · " + catalog.washMethodName(m.washMethod);
         }
-        new MaterialAlertDialogBuilder(context)
+        Dialogs.show(context, new MaterialAlertDialogBuilder(context)
                 .setTitle(context.getString(R.string.picker_material_title, subType.name))
                 .setItems(labels, (dialog, which) -> onPicked.onPicked(subType.materials.get(which)))
-                .show();
+                .create());
     }
 
     /** 세탁 방법 직접 고르기 (소재로 자동 입력된 값을 바꿀 때) */
@@ -115,10 +115,10 @@ public final class ClothingPickers {
         for (int i = 0; i < labels.length; i++) {
             labels[i] = methods.get(i).name;
         }
-        new MaterialAlertDialogBuilder(context)
+        Dialogs.show(context, new MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.picker_wash_title)
                 .setItems(labels, (dialog, which) -> onPicked.onPicked(methods.get(which).id))
-                .show();
+                .create());
     }
 
     /**
@@ -132,11 +132,11 @@ public final class ClothingPickers {
         for (int i = 0; i < values.length; i++) {
             labels[i] = thicknessLabel(context, subType, values[i]);
         }
-        new MaterialAlertDialogBuilder(context)
+        Dialogs.show(context, new MaterialAlertDialogBuilder(context)
                 .setTitle(context.getString(R.string.picker_thickness_title, subType.name))
                 .setItems(labels, (dialog, which) -> onPicked.onPicked(values[which]))
                 .setOnCancelListener(dialog -> runIfNotNull(onCancel))
-                .show();
+                .create());
     }
 
     /** "얇음", "보통", "두꺼움 (기모·두꺼운 소재)". 하의면 "두꺼움 (기모·코듀로이·두꺼운 울)" */

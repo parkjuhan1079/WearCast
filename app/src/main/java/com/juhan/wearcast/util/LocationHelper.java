@@ -188,6 +188,11 @@ public class LocationHelper {
                 .setDurationMillis(CURRENT_LOCATION_TIMEOUT_MILLIS)
                 .setMaxUpdateAgeMillis(0)
                 .build();
+        if (!hasPermission()) {
+            // 위치를 찾는 사이에 휴대폰 설정에서 권한을 꺼 버렸다 → 저장 위치 → 서울
+            useSavedOrDefault();
+            return;
+        }
         fusedClient.getCurrentLocation(request, null)
                 .addOnSuccessListener(location -> {
                     if (location != null) {
@@ -205,6 +210,10 @@ public class LocationHelper {
     /** 3) 기기가 기억하는 마지막 위치 → 없으면 저장 위치·서울. */
     @SuppressLint("MissingPermission")
     private void useLastKnown() {
+        if (!hasPermission()) {
+            useSavedOrDefault(); // 권한이 그사이 꺼졌다
+            return;
+        }
         fusedClient.getLastLocation()
                 .addOnSuccessListener(location -> {
                     if (location != null) {

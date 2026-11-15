@@ -178,7 +178,7 @@ public class OnboardingActivity extends AppCompatActivity implements OnboardingC
     /** TimePickerDialog: 시계 모양 창에서 시각을 고르면 콜백으로 시·분이 온다. */
     private void pickTime(boolean isStart) {
         LocalTime current = isStart ? viewModel.getStartTime() : viewModel.getEndTime();
-        new TimePickerDialog(this, (view, hour, minute) -> {
+        Dialogs.show(this, new TimePickerDialog(this, (view, hour, minute) -> {
             LocalTime picked = LocalTime.of(hour, minute);
             if (isStart) {
                 viewModel.setStartTime(picked);
@@ -186,7 +186,7 @@ public class OnboardingActivity extends AppCompatActivity implements OnboardingC
                 viewModel.setEndTime(picked);
             }
             showTimes();
-        }, current.getHour(), current.getMinute(), true).show();
+        }, current.getHour(), current.getMinute(), true));
     }
 
     // ─────────────────────────── 3단계: 기본 옷장 ───────────────────────────
@@ -217,11 +217,14 @@ public class OnboardingActivity extends AppCompatActivity implements OnboardingC
 
     /** 색 고르기. then이 있으면 색을 고른 뒤에 이어서 실행한다 ("다른 옷 추가"의 두께 고르기). */
     private void pickColor(int position, Runnable then) {
-        if (position < 0) {
+        if (position < 0 || catalog == null) {
             return;
         }
         ClosetDraft row = viewModel.getRows().get(position);
         ClothingCatalog.SubType subType = catalog.subType(row.subTypeId);
+        if (subType == null) {
+            return; // 표에 없는 종류
+        }
         ClothingCatalog.Material material = subType.material(row.materialId);
         // 색 고르기 창은 옷 등록 화면과 같은 것을 쓴다 (ClothingPickers)
         ClothingPickers.pickColor(this, catalog, subType, material, color -> {
@@ -237,9 +240,12 @@ public class OnboardingActivity extends AppCompatActivity implements OnboardingC
 
     /** 두께 고르기 (얇음 / 보통 / 두꺼움). 옷 등록 화면과 같은 창. */
     private void pickThickness(int position) {
+        if (catalog == null || position >= viewModel.getRows().size()) {
+            return;
+        }
         ClosetDraft row = viewModel.getRows().get(position);
         ClothingCatalog.SubType subType = catalog.subType(row.subTypeId);
-        if (!ClothingCatalog.usesThickness(subType)) {
+        if (subType == null || !ClothingCatalog.usesThickness(subType)) {
             return; // 신발·액세서리·하의 발열 내의는 두께 없음
         }
         ClothingPickers.pickThickness(this, subType, adj -> {
@@ -250,11 +256,14 @@ public class OnboardingActivity extends AppCompatActivity implements OnboardingC
 
     @Override
     public void onPickMaterial(int position) {
-        if (position < 0) {
+        if (position < 0 || catalog == null) {
             return;
         }
         ClosetDraft row = viewModel.getRows().get(position);
         ClothingCatalog.SubType subType = catalog.subType(row.subTypeId);
+        if (subType == null) {
+            return; // 표에 없는 종류
+        }
         ClothingPickers.pickMaterial(this, catalog, subType, picked -> {
             row.materialId = picked.id;
             // 예) 데님 자켓 → 울 자켓으로 바꾸면 "연청"은 고를 수 없는 색이 되므로 다시 고르게 한다.

@@ -30,6 +30,7 @@ import com.juhan.wearcast.domain.AirQuality;
 import com.juhan.wearcast.domain.DailyTemperature;
 import com.juhan.wearcast.domain.WeatherAnalyzer;
 import com.juhan.wearcast.domain.WeatherWarning;
+import com.juhan.wearcast.util.DayWatcher;
 import com.juhan.wearcast.util.LocationHelper;
 
 import java.time.Instant;
@@ -105,6 +106,15 @@ public class HomeFragment extends Fragment {
         cardsViewModel.getCards().observe(getViewLifecycleOwner(), this::showCards);
         cardsViewModel.getCatalog().observe(getViewLifecycleOwner(),
                 c -> showCards(cardsViewModel.getCards().getValue()));
+
+        // 11단계: 날짜가 바뀌면 오늘 최저·최고·경고와 아침 카드를 새 날짜로 다시 계산하고,
+        // 날씨도 새로 받는다 (10분이 안 지났으면 저장해 둔 값을 쓴다).
+        DayWatcher.getToday().observe(getViewLifecycleOwner(), day -> {
+            if (viewModel.onDayChanged(day)) {
+                cardsViewModel.refresh();
+                loadWeather(false);
+            }
+        });
 
         // 화면이 열릴 때 불러오기 (같은 위치를 10분 안에 다시 열면 저장해 둔 값을 쓴다)
         loadWeather(false);

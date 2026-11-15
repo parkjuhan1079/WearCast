@@ -115,6 +115,10 @@
 
     <!-- 옷 상세·등록·수정 -->
     <string name="item_title_new">옷 등록</string>
+    <string name="item_discard_title">저장하지 않고 나갈까요?</string>
+    <string name="item_discard_message">입력한 내용이 저장되지 않고 사라져요.</string>
+    <string name="item_discard_keep">계속 입력</string>
+    <string name="item_discard_confirm">나가기</string>
     <string name="item_title_detail">옷 상세</string>
     <string name="item_title_edit">옷 수정</string>
     <string name="item_gauge_title">세탁 게이지</string>
@@ -197,6 +201,8 @@
     <string name="outfit_tomorrow_desc">오늘 활동 시간이 지나서, 내일 같은 활동 시간의 예보로 추천해요.</string>
     <string name="outfit_no_forecast">이 날짜·시간의 예보가 아직 없어요. 활동 시간을 바꿔 보세요.</string>
     <string name="outfit_empty">입을 수 있는 상의나 하의가 없어요. 아래 안내를 확인해 주세요.</string>
+    <string name="outfit_no_weather">날씨 정보를 받지 못해서 추천할 수 없어요.\n인터넷 연결을 확인하고 홈에서 \"다시 시도\"를 눌러 주세요.</string>
+    <string name="outfit_no_clothes">옷장에 상의나 하의가 한 벌도 없어요.\n옷장 탭의 + 버튼으로 상의와 하의를 추가해 주세요.</string>
     <string name="outfit_rank_1">1순위</string>
     <string name="outfit_rank_2">2순위</string>
     <string name="outfit_rank_3">3순위</string>
@@ -269,6 +275,7 @@
     <string name="care_none">기록할 옷이 없어요. 이날 입은 옷 중 해당하는 옷이 없어요.</string>
     <string name="care_no_record_today">오늘 착용 기록이 없어요. 먼저 코디를 확정하거나 추가해 주세요.</string>
     <string name="care_pick_one">옷을 하나 이상 골라 주세요</string>
+    <string name="picker_closet_empty">옷장에 옷이 없어요. 옷장 탭에서 먼저 추가해 주세요</string>
     <string name="care_saved">기록했어요</string>
     <string name="care_guide_title">이렇게 관리해 주세요</string>
     <string name="care_guide_wash">상의·하의는 바로 “세탁 필요”로 바꿨어요. 세탁 바구니에서 확인하세요.</string>
@@ -337,7 +344,9 @@
     <string name="demo_humidity">습도 %</string>
     <string name="demo_apply">날씨 적용</string>
     <string name="demo_applied">시연 날씨를 적용했어요</string>
-    <string name="demo_invalid">숫자를 모두 넣어 주세요</string>
+    <string name="demo_invalid">빨간 안내가 뜬 칸을 고쳐 주세요</string>
+    <string name="demo_need_number">숫자를 넣어 주세요</string>
+    <string name="demo_out_of_range">%1$s ~ %2$s 사이로 넣어 주세요</string>
     <string name="demo_next_day">날짜 하루 넘기기 (지금: %1$s)</string>
     <string name="demo_moved">%1$s로 넘겼어요</string>
     <string name="demo_sample">샘플 착용 기록 만들기 (6일 전 ~ 2일 전)</string>

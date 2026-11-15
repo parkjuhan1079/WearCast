@@ -35,6 +35,8 @@ public final class OutfitPicker {
                             Map<Long, LaundryCalculator.Result> states,
                             Collection<Long> preselected, CareDialogs.OnPicked onPicked) {
         if (closet == null || closet.isEmpty()) {
+            // 옷장이 비었으면 고를 옷이 없다 → 아무 일도 안 일어난 것처럼 보이지 않게 안내
+            Toast.makeText(context, R.string.picker_closet_empty, Toast.LENGTH_SHORT).show();
             return;
         }
         // 1) 대분류 순서대로 묶음을 만들고, 묶음마다 기록할 한 벌을 정한다
@@ -56,7 +58,7 @@ public final class OutfitPicker {
         }
 
         // 2) 체크 목록 창
-        new MaterialAlertDialogBuilder(context)
+        Dialogs.show(context, new MaterialAlertDialogBuilder(context)
                 .setTitle(titleRes)
                 .setMultiChoiceItems(names.toArray(new String[0]), checked,
                         (dialog, which, isChecked) -> checked[which] = isChecked)
@@ -74,7 +76,7 @@ public final class OutfitPicker {
                         onPicked.onPicked(picked);
                     }
                 })
-                .show();
+                .create());
     }
 
     /**

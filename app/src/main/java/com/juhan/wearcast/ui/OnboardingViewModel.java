@@ -142,6 +142,9 @@ public class OnboardingViewModel extends AndroidViewModel {
                 continue;
             }
             ClothingCatalog.SubType s = c.subType(row.subTypeId);
+            if (s == null) {
+                continue; // 표에 없는 종류는 세지 않는다 (finish에서도 저장하지 않는다)
+            }
             if (ClosetSetupRule.countsAsTop(s)) tops += row.count;
             if (ClosetSetupRule.countsAsBottom(s)) bottoms += row.count;
             if (row.colorId == null) missing++;
@@ -164,7 +167,10 @@ public class OnboardingViewModel extends AndroidViewModel {
                 continue;
             }
             ClothingCatalog.SubType s = c.subType(row.subTypeId);
-            ClothingCatalog.Material m = s.material(row.materialId);
+            ClothingCatalog.Material m = s != null ? s.material(row.materialId) : null;
+            if (m == null) {
+                continue; // 표에 없는 종류·소재는 건너뛴다
+            }
             for (int i = 0; i < row.count; i++) {
                 ClothingItem item = new ClothingItem();
                 item.category = s.category;

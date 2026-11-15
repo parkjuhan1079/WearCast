@@ -13,6 +13,7 @@ import com.juhan.wearcast.data.CareRepository;
 import com.juhan.wearcast.data.CatalogLoader;
 import com.juhan.wearcast.data.ClosetRepository;
 import com.juhan.wearcast.data.DailyWeatherRepository;
+import com.juhan.wearcast.data.LoadStatus;
 import com.juhan.wearcast.data.WearRecordRepository;
 import com.juhan.wearcast.data.WeatherData;
 import com.juhan.wearcast.data.WeatherRepository;
@@ -20,6 +21,7 @@ import com.juhan.wearcast.data.db.ClothingItem;
 import com.juhan.wearcast.data.db.RecordWithItems;
 import com.juhan.wearcast.data.db.WearRecord;
 import com.juhan.wearcast.data.db.WearRecordItem;
+import com.juhan.wearcast.domain.ClosetSetupRule;
 import com.juhan.wearcast.domain.ClothingCatalog;
 import com.juhan.wearcast.domain.Garment;
 import com.juhan.wearcast.domain.LaundryCalculator;
@@ -57,6 +59,8 @@ public class OutfitViewModel extends AndroidViewModel {
     /** 화면에 보여줄 상태 */
     public enum State {
         LOADING,      // 날씨·옷장을 아직 불러오는 중
+        NO_WEATHER,   // 날씨를 한 번도 받지 못했다 (첫 실행부터 인터넷이 꺼져 있는 등)
+        NO_CLOTHES,   // 옷장에 상의나 하의가 한 벌도 없다 (옷을 다 지웠을 때)
         NO_FORECAST,  // 그 날짜·시간의 예보가 없다
         EMPTY,        // 입을 상의나 하의가 없다
         READY,        // 추천 결과 있음
@@ -143,6 +147,10 @@ public class OutfitViewModel extends AndroidViewModel {
     private final DailyWeatherRepository dailyWeatherRepository;
     private final AppSettings settings;
     private final LiveData<WeatherData> weather = WeatherRepository.getInstance().getWeatherData();
+    /** 날씨 불러오기 상태 (오류면 "날씨를 받지 못했어요" 안내) */
+    private final LiveData<LoadStatus> weatherStatus = WeatherRepository.getInstance().getStatus();
+    /** 마지막으로 계산한 날짜 (날짜가 바뀌었는지 확인용) */
+    private LocalDate day = Clock.today();
     private final LiveData<List<ClothingItem>> items;
     private final LiveData<List<RecordWithItems>> records;
     private final MutableLiveData<ClothingCatalog> catalog = new MutableLiveData<>();
@@ -183,6 +191,7 @@ public class OutfitViewModel extends AndroidViewModel {
         end.setValue(settings.getDefaultEnd());
 
         display.addSource(weather, v -> recompute());
+        display.addSource(weatherStatus, v -> recompute());
         // 옷장이 바뀌면 바꿔 둔 옷이 지워졌을 수 있으므로 바꾼 코디는 버린다.
         display.addSource(items, v -> {
             custom = null;
@@ -311,12 +320,13 @@ public class OutfitViewModel extends AndroidViewModel {
      * "이걸로 입을게": 보고 있는 코디를 그 날짜(오늘 또는 내일)의 착용 기록으로 저장한다.
      * 저장되면 Room LiveData(records)가 새 값을 보내서 자동으로 확정 코디 화면이 된다.
      */
-    public void confirm() {
+    public boolean confirm() {
         Display d = display.getValue();
         LocalTime from = start.getValue();
         LocalTime to = end.getValue();
-        if (d == null || d.state != State.READY || d.outfit == null || from == null || to == null) {
-            return;
+        if (d == null || d.state != State.READY || d.outfit == null || d.summary == null
+                || from == null || to == null) {
+            return false; // 저장할 코디가 없다
         }
         WearRecord record = new WearRecord();
         record.date = d.date.toString();
@@ -352,6 +362,7 @@ public class OutfitViewModel extends AndroidViewModel {
             executor.execute(() -> dailyWeatherRepository.saveConfirmForecast(date, from, to,
                     hourly, actMin, actMax));
         }
+        return true;
     }
 
     private static void addItem(List<WearRecordItem> list, Garment g, String role) {
@@ -456,6 +467,11 @@ public class OutfitViewModel extends AndroidViewModel {
         Map<Long, LaundryCalculator.Result> states = laundry.getValue();
         LocalTime from = start.getValue();
         LocalTime to = end.getValue();
+        if (data == null && weatherStatus.getValue() == LoadStatus.ERROR) {
+            // 날씨를 한 번도 못 받았다 → 계속 "불러오는 중"으로 두지 않고 안내한다
+            display.setValue(Display.simple(State.NO_WEATHER, false, null, new ArrayList<>()));
+            return;
+        }
         if (data == null || closet == null || saved == null || c == null || states == null
                 || from == null || to == null) {
             display.setValue(Display.simple(State.LOADING, false, null, new ArrayList<>()));
@@ -539,6 +555,15 @@ public class OutfitViewModel extends AndroidViewModel {
             return;
         }
 
+        // 옷장에 상의나 하의가 한 벌도 없으면 추천할 수 없다.
+        // (세탁 중이라 못 입는 것과 달리 "빨래하세요"가 아니라 "옷장에 옷을 추가하세요"로 안내)
+        if (!hasTopAndBottom(closet, c)) {
+            Display d = Display.simple(State.NO_CLOTHES, tomorrow, date, new ArrayList<>());
+            d.todayHasRecords = todayHasRecords;
+            display.setValue(d);
+            return;
+        }
+
         // 4) 추천
         OutfitRecommender.Result result = OutfitRecommender.recommend(garments, conditions);
         List<String> notes = new ArrayList<>(result.notes);
@@ -572,6 +597,21 @@ public class OutfitViewModel extends AndroidViewModel {
             return null;
         }
         return record.startTime + "~" + record.endTime;
+    }
+
+    /** 옷장에 상의(받쳐 입기 전용 제외)와 하의(바지)가 한 벌 이상씩 있는지 (첫 실행 세팅과 같은 기준) */
+    static boolean hasTopAndBottom(List<ClothingItem> closet, ClothingCatalog catalog) {
+        boolean top = false;
+        boolean bottom = false;
+        for (ClothingItem item : closet) {
+            ClothingCatalog.SubType s = catalog.subType(item.subType);
+            if (s == null) {
+                continue; // 표에 없는 종류는 세지 않는다
+            }
+            top |= ClosetSetupRule.countsAsTop(s);
+            bottom |= ClosetSetupRule.countsAsBottom(s);
+        }
+        return top && bottom;
     }
 
     private static List<Long> itemIdsOf(RecordWithItems r) {
@@ -647,9 +687,28 @@ public class OutfitViewModel extends AndroidViewModel {
         return new WornOutfit(date, outer, mid, top, under, bottom, bottomUnder, shoes, accs);
     }
 
-    /** 화면이 다시 보일 때: 날짜가 바뀌었으면 세탁 중 → 깨끗함 등을 다시 계산 */
+    /**
+     * 화면이 다시 보일 때: 세탁 중 → 깨끗함 등을 다시 계산하고, 추천도 지금 시각으로 다시 만든다
+     * (그사이 활동 시간이 끝났으면 "내일 코디"로 바뀐다).
+     */
     public void refreshLaundry() {
         laundry.refresh();
+        recompute();
+    }
+
+    /**
+     * 11단계: 날짜가 바뀌면(자정이 지남·다음 날 다시 엶·시연 날짜 넘기기) 어제 고른 순위·바꾼 옷·
+     * "다시 추천" 횟수를 처음으로 돌리고 새 날짜로 다시 계산한다. 확정 코디도 새 날짜 기준으로 찾는다.
+     */
+    public void onDayChanged(LocalDate newDay) {
+        if (newDay.equals(day)) {
+            return;
+        }
+        day = newDay;
+        seed = 0;
+        rank = 0;
+        custom = null;
+        refreshLaundry();
     }
 
     @Override
