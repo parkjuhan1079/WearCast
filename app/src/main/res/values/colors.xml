@@ -11,6 +11,9 @@
 
     <!-- 날씨 경고 카드 배경, 비 오는 칸 강조 (어두운 테마는 values-night/colors.xml) -->
     <color name="warning_background">#FFFFF3E0</color>
+    <!-- 10단계: 시연 모드 표시 띠 -->
+    <color name="demo_banner_background">#FF6A1B9A</color>
+    <color name="demo_banner_text">#FFFFFFFF</color>
     <color name="rain_highlight">#FFE3F2FD</color>
     <color name="rain_text">#FF1565C0</color>
 

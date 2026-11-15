@@ -7,11 +7,17 @@ import androidx.lifecycle.LiveData;
 import com.juhan.wearcast.data.db.AppDatabase;
 import com.juhan.wearcast.data.db.DailyWeather;
 import com.juhan.wearcast.data.db.DailyWeatherDao;
+import com.juhan.wearcast.data.db.WearRecord;
+import com.juhan.wearcast.data.db.WearRecordDao;
 import com.juhan.wearcast.domain.DailyTemperature;
+import com.juhan.wearcast.domain.ForecastChange;
 import com.juhan.wearcast.domain.HourlyValues;
 import com.juhan.wearcast.domain.WeatherPoint;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 
 /**
@@ -44,10 +50,12 @@ public class DailyWeatherRepository {
 
     private final Context appContext;
     private final DailyWeatherDao dao;
+    private final WearRecordDao wearRecordDao;
 
     public DailyWeatherRepository(Context context) {
         appContext = context.getApplicationContext();
         dao = AppDatabase.getInstance(context).dailyWeatherDao();
+        wearRecordDao = AppDatabase.getInstance(context).wearRecordDao();
     }
 
     /** from 날짜 이후의 하루 날씨 기록 (LiveData라서 메인 스레드에서 불러도 된다) */
@@ -104,6 +112,66 @@ public class DailyWeatherRepository {
 
         deleteOldTemperatureLog();
         return new Recorded(feels, yesterdayFeels, dayTemp);
+    }
+
+    // ─────────────────────────── 10단계: 예보 변화 ───────────────────────────
+
+    /**
+     * 코디를 확정할 때: 그 활동 시간의 평균 예보 체감을 forecastAtConfirm에, 활동 중 최저·최고 체감을
+     * actMin·actMax에 저장한다. 내일 코디면 내일 날짜 줄이 아직 없으므로 새로 만든다.
+     *
+     * @param hourly 지금 받은 1시간 단위 예보 (WeatherData.hourlyPoints)
+     */
+    public void saveConfirmForecast(LocalDate date, LocalTime start, LocalTime end,
+                                    List<WeatherPoint> hourly, double actMin, double actMax) {
+        DailyWeather row = dao.get(date.toString());
+        if (row == null) {
+            row = new DailyWeather();
+            row.date = date.toString();
+        }
+        List<WeatherPoint> points = ForecastChange.withPastHours(
+                HourlyValues.parse(row.hourlyFeels), date, hourly);
+        row.forecastAtConfirm = ForecastChange.activityAverage(points, date, start, end);
+        row.actMin = actMin;
+        row.actMax = actMax;
+        dao.save(row);
+    }
+
+    /**
+     * 확정한 코디의 예보가 바뀌었는지: 지금 예보로 같은 활동 시간의 평균 체감을 다시 구해 비교한다.
+     *
+     * @return 바뀐 정도(°, 지금 − 확정 때). 3° 미만이거나 확정한 코디가 없거나 활동이 끝났으면 null
+     */
+    public Integer forecastChange(LocalDate date, List<WeatherPoint> hourly, LocalDateTime now) {
+        DailyWeather row = dao.get(date.toString());
+        if (row == null || row.forecastAtConfirm == null) {
+            return null;
+        }
+        // 활동 시간은 그날 착용 기록(시간이 있는 첫 기록)에서 가져온다
+        LocalTime start = null;
+        LocalTime end = null;
+        for (WearRecord r : wearRecordDao.getByDate(date.toString())) {
+            if (r.startTime != null && r.endTime != null) {
+                try {
+                    start = LocalTime.parse(r.startTime);
+                    end = LocalTime.parse(r.endTime);
+                    break;
+                } catch (DateTimeParseException e) {
+                    // 잘못 저장된 시간이면 다음 기록을 본다
+                }
+            }
+        }
+        if (start == null) {
+            return null; // 확정을 취소했거나 시간 없는 기록뿐
+        }
+        LocalDateTime to = end.isAfter(start) ? date.atTime(end) : date.plusDays(1).atTime(end);
+        if (now.isAfter(to)) {
+            return null; // 활동이 이미 끝났다
+        }
+        List<WeatherPoint> points = ForecastChange.withPastHours(
+                HourlyValues.parse(row.hourlyFeels), date, hourly);
+        Double current = ForecastChange.activityAverage(points, date, start, end);
+        return ForecastChange.changeToShow(row.forecastAtConfirm, current);
     }
 
     private static boolean isFarAway(DailyWeather row, double lat, double lon) {

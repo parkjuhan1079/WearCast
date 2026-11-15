@@ -8,6 +8,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.juhan.wearcast.util.Clock;
 import com.juhan.wearcast.data.AppSettings;
 import com.juhan.wearcast.data.DailyWeatherRepository;
 import com.juhan.wearcast.data.LoadStatus;
@@ -68,13 +69,16 @@ public class HomeViewModel extends AndroidViewModel {
         public final List<WeatherWarning> warnings;
         /** 오늘 − 어제 평균 체감 (°). 어제 기록이 없거나 차이가 2° 미만이면 null → 숨김 */
         public final Integer yesterdayDiff;
+        /** 확정한 코디의 예보 체감이 바뀐 정도 (°, 지금 − 확정 때). 3° 미만이면 null → 숨김 */
+        public final Integer forecastChange;
 
         Analysis(DailyTemperature.Result dayTemp, WeatherAnalyzer.Summary today,
-                 List<WeatherWarning> warnings, Integer yesterdayDiff) {
+                 List<WeatherWarning> warnings, Integer yesterdayDiff, Integer forecastChange) {
             this.dayTemp = dayTemp;
             this.today = today;
             this.warnings = warnings;
             this.yesterdayDiff = yesterdayDiff;
+            this.forecastChange = forecastChange;
         }
     }
 
@@ -101,7 +105,7 @@ public class HomeViewModel extends AndroidViewModel {
      * ⚠ 백그라운드 스레드에서 부른다 (DB 작업).
      */
     private Analysis analyze(WeatherData data) {
-        LocalDateTime now = LocalDateTime.now(WeatherAnalyzer.SEOUL);
+        LocalDateTime now = Clock.now(); // 시연 모드면 날짜 오프셋이 들어간 시각
         LocalDate today = now.toLocalDate();
 
         // 1) 1시간 단위 날씨 → 오늘 남은 시간 요약
@@ -127,7 +131,13 @@ public class HomeViewModel extends AndroidViewModel {
         List<WeatherWarning> warnings =
                 WeatherAnalyzer.homeWarnings(todaySummary, dayTemp.min, dayTemp.max, air);
 
-        return new Analysis(dayTemp, todaySummary, warnings, yesterdayDiff);
+        // 5) 예보 변화 (10단계): 오늘 확정한 코디 → 없으면 내일 확정한 코디
+        Integer change = dailyWeatherRepository.forecastChange(today, hourly, now);
+        if (change == null) {
+            change = dailyWeatherRepository.forecastChange(today.plusDays(1), hourly, now);
+        }
+
+        return new Analysis(dayTemp, todaySummary, warnings, yesterdayDiff, change);
     }
 
     public LiveData<WeatherData> getWeatherData() {

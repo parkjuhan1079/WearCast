@@ -10,6 +10,7 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.juhan.wearcast.util.Clock;
 import com.juhan.wearcast.R;
 import com.juhan.wearcast.data.model.ForecastResponse;
 import com.juhan.wearcast.data.model.WeatherCondition;
@@ -32,7 +33,7 @@ public class ForecastAdapter extends RecyclerView.Adapter<ForecastAdapter.ViewHo
     private static final double HIGHLIGHT_POP = 0.5;
 
     private final List<ForecastResponse.Item> items = new ArrayList<>();
-    private LocalDate today = LocalDate.now(WeatherAnalyzer.SEOUL);
+    private LocalDate today = Clock.today();
 
     /** 새 목록으로 바꾸고 화면을 다시 그린다. */
     public void setItems(List<ForecastResponse.Item> newItems, LocalDate today) {

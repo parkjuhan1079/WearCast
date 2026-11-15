@@ -46,6 +46,13 @@ public class TodayFragment extends Fragment {
         }).attach();
     }
 
+    /** 홈의 "코디 다시 보기"에서 부른다: 오늘의 코디 페이지로 넘긴다 */
+    public void showOutfitPage() {
+        if (binding != null) {
+            binding.viewPager.setCurrentItem(TodayPagerAdapter.PAGE_OUTFIT, true);
+        }
+    }
+
     @Override
     public void onDestroyView() {
         super.onDestroyView();

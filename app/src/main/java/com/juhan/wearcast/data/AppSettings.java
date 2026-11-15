@@ -17,7 +17,8 @@ import java.util.Set;
  */
 public class AppSettings {
 
-    private static final String PREFS = "wearcast_prefs";
+    /** 설정 파일 이름 (시연 모드 스냅샷·백업 규칙에서도 쓴다) */
+    public static final String PREFS = "wearcast_prefs";
     private static final String KEY_ONBOARDING_DONE = "onboarding_done";
     private static final String KEY_DEFAULT_START = "default_start";
     private static final String KEY_DEFAULT_END = "default_end";
@@ -95,6 +96,16 @@ public class AppSettings {
 
     public void setCardAnswered(LocalDate day) {
         prefs.edit().putString(KEY_CARD_ANSWERED_FOR, day.toString()).apply();
+    }
+
+    /** 시연 모드 샘플 기록: 아침 카드를 다시 볼 수 있게 "답함" 표시를 지운다 */
+    public void clearCardAnswered() {
+        prefs.edit().remove(KEY_CARD_ANSWERED_FOR).apply();
+    }
+
+    /** 시연 모드 샘플 기록: 지난 기록이 있는 날부터 앱을 쓴 것으로 바꾼다 */
+    public void setFirstUseDate(LocalDate date) {
+        prefs.edit().putString(KEY_FIRST_USE_DATE, date.toString()).apply();
     }
 
     /**

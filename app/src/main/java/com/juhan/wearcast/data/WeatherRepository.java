@@ -8,6 +8,7 @@ import com.juhan.wearcast.BuildConfig;
 import com.juhan.wearcast.data.model.AirPollutionResponse;
 import com.juhan.wearcast.data.model.CurrentWeatherResponse;
 import com.juhan.wearcast.data.model.ForecastResponse;
+import com.juhan.wearcast.util.Clock;
 
 import java.io.IOException;
 
@@ -24,6 +25,9 @@ import retrofit2.converter.gson.GsonConverterFactory;
  * - 같은 위치를 10분 안에 다시 부르면 네트워크를 쓰지 않고 저장해 둔 결과를 그대로 쓴다.
  *
  * 앱 전체에서 하나만 만들어 쓴다(싱글톤). 그래서 홈과 시간별 날씨 화면이 같은 결과를 공유할 수 있다.
+ *
+ * 10단계 시연 모드: demoInput이 있으면 API를 부르지 않고 입력값으로 만든 날씨(DemoWeather)를
+ * 같은 LiveData로 내보낸다. 화면 쪽 코드는 진짜 날씨인지 시연 날씨인지 몰라도 된다.
  */
 public class WeatherRepository {
 
@@ -55,6 +59,14 @@ public class WeatherRepository {
 
     private boolean isLoading = false;
 
+    /** 시연 모드 입력값. null이면 실제 날씨(API) */
+    private DemoWeather.Input demoInput;
+    /** 시연 모드를 끈 직후: 다음 호출은 10분 규칙을 무시하고 실제 날씨를 새로 받는다 */
+    private boolean forceNext = false;
+    /** 마지막으로 요청한 위치 (시연 날씨를 다시 만들 때 쓴다). 처음에는 서울 */
+    private double lastLat = 37.5665;
+    private double lastLon = 126.9780;
+
     private WeatherRepository() {
         Retrofit retrofit = new Retrofit.Builder()
                 .baseUrl(BASE_URL)
@@ -81,6 +93,16 @@ public class WeatherRepository {
      * @param force true면 10분 규칙을 무시하고 바로 다시 호출한다 (당겨서 새로고침, 재시도 버튼).
      */
     public void loadWeather(double lat, double lon, boolean force) {
+        lastLat = lat;
+        lastLon = lon;
+        if (demoInput != null) {
+            publishDemo(); // 시연 모드: API를 부르지 않는다
+            return;
+        }
+        if (forceNext) {
+            force = true;
+            forceNext = false;
+        }
         if (isLoading) {
             return; // 이미 불러오는 중이면 또 부르지 않는다
         }
@@ -175,8 +197,43 @@ public class WeatherRepository {
         });
     }
 
+    // ─────────────────────────── 시연 모드 (10단계) ───────────────────────────
+
+    /**
+     * 시연 날씨 입력값을 넣는다 (메인 스레드). 넣자마자 그 값으로 날씨를 다시 만들어 내보낸다.
+     * 날짜를 넘겼을 때도 같은 값으로 다시 불러서, 새 시연 날짜의 예보를 만든다.
+     */
+    public void setDemoInput(DemoWeather.Input input) {
+        demoInput = input;
+        if (input != null) {
+            publishDemo();
+        }
+    }
+
+    public boolean isDemo() {
+        return demoInput != null;
+    }
+
+    /** 시연 모드를 끈다: 시연 날씨를 지우고, 다음 호출에서 실제 날씨를 강제로 다시 받는다. */
+    public void exitDemo() {
+        demoInput = null;
+        forceNext = true;
+        weatherData.setValue(null);
+    }
+
+    /** 입력값 + 시연 날짜(Clock.now())로 날씨를 만들어 LiveData로 내보낸다 */
+    private void publishDemo() {
+        isLoading = false;
+        weatherData.setValue(DemoWeather.build(demoInput, Clock.now(), lastLat, lastLon,
+                System.currentTimeMillis()));
+        status.setValue(LoadStatus.SUCCESS);
+    }
+
     private void succeed(WeatherData data) {
         isLoading = false;
+        if (demoInput != null) {
+            return; // 시연 모드를 켜기 전에 보낸 요청의 답이 늦게 왔다 → 시연 날씨를 덮어쓰지 않는다
+        }
         weatherData.setValue(data);
         status.setValue(LoadStatus.SUCCESS);
     }

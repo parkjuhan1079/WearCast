@@ -1,13 +1,21 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older than API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    자동 백업 규칙 (Android 11 이하, manifest의 android:fullBackupContent).
+    Android 12 이상은 data_extraction_rules.xml을 쓴다. 두 파일의 내용을 같게 맞춘다.
+
+    포함: Room DB(wearcast.db와 WAL 모드 보조 파일 -wal·-shm) → 옷장·착용 기록·냄새 기록·하루 날씨
+          설정(wearcast_prefs.xml) → 첫 실행 세팅 완료, 기본 활동 시간, 마지막 위치 등
+    제외: 시연 모드 스냅샷(files/demo_snapshot/)과 시연 모드 설정(wearcast_demo.xml)
+          → 복원했을 때 시연 모드가 켜진 채로 돌아오지 않게 한다.
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <include domain="database" path="wearcast.db" />
+    <include domain="database" path="wearcast.db-wal" />
+    <include domain="database" path="wearcast.db-shm" />
+
+    <include domain="sharedpref" path="." />
+    <exclude domain="sharedpref" path="wearcast_demo.xml" />
+
+    <include domain="file" path="." />
+    <exclude domain="file" path="demo_snapshot/" />
 </full-backup-content>

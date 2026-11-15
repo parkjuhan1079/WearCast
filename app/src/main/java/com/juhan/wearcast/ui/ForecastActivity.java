@@ -10,6 +10,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.juhan.wearcast.util.Clock;
 import com.juhan.wearcast.data.WeatherData;
 import com.juhan.wearcast.data.WeatherRepository;
 import com.juhan.wearcast.data.model.ForecastResponse;
@@ -61,7 +62,7 @@ public class ForecastActivity extends AppCompatActivity {
 
     private void showForecast(WeatherData data) {
         List<ForecastResponse.Item> slots = new ArrayList<>();
-        LocalDateTime now = LocalDateTime.now(WeatherAnalyzer.SEOUL);
+        LocalDateTime now = Clock.now(); // 시연 모드면 날짜 오프셋이 들어간 시각
 
         if (data != null && data.forecast != null && data.forecast.list != null) {
             for (ForecastResponse.Item item : data.forecast.list) {

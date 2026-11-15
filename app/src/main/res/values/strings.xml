@@ -273,7 +273,7 @@
     <string name="care_guide_title">이렇게 관리해 주세요</string>
     <string name="care_guide_wash">상의·하의는 바로 “세탁 필요”로 바꿨어요. 세탁 바구니에서 확인하세요.</string>
     <string name="care_guide_airing">아우터·니트는 “환기 중”이에요. 지퍼·단추를 열고 베란다·창가처럼 바람 통하는 곳에 하루 걸어 두세요. 섬유탈취제·스타일러가 있으면 써 주세요. 내일 “냄새 빠졌어?”를 물어볼게요.</string>
-    <string name="care_guide_rain">젖은 채 두면 냄새·곰팡이가 생겨요. 옷걸이에 걸어 완전히 말려 주세요. (게이지 +20%%)</string>
+    <string name="care_guide_rain">젖은 채 두면 냄새·곰팡이가 생겨요. 옷걸이에 걸어 완전히 말려 주세요. (게이지 +20%)</string>
     <string name="care_guide_rain_padding">패딩은 다 마른 뒤 손으로 두드려 부풀려 주세요.</string>
     <string name="care_guide_sweat">땀 흘린 옷은 바로 “세탁 필요”로 바꿨어요.</string>
     <string name="care_guide_stain">얼룩 묻은 옷은 바로 “세탁 필요”로 바꿨어요. 얼룩은 마르기 전에 빨수록 잘 빠져요.</string>
@@ -315,4 +315,42 @@
     <string name="record_deleted">착용 기록을 지웠어요</string>
     <string name="record_menu_title">%1$s 착용 기록</string>
     <string name="picker_save">저장</string>
+
+    <!-- ───── 10단계: 설정 · 시연 모드 · 예보 변화 ───── -->
+    <string name="settings_activity_time">기본 활동 시간</string>
+    <string name="settings_activity_time_desc">오늘의 코디를 열 때 처음 들어가는 활동 시간이에요. \"어제보다\" 비교에도 써요.</string>
+    <string name="settings_time_saved">기본 활동 시간을 %1$s ~ %2$s로 바꿨어요</string>
+    <string name="settings_version">WearCast 버전 %1$s</string>
+    <string name="demo_tap_more">%1$d번 더 누르면 시연 모드가 열려요</string>
+    <string name="demo_already_on">이미 시연 모드예요</string>
+    <string name="demo_start_title">시연 모드를 켤까요?</string>
+    <string name="demo_start_message">지금 옷장·착용 기록·설정을 그대로 저장해 두고, 시연 모드를 끄면 이 상태로 되돌려요. 시연 중에 바꾼 것은 모두 사라져요.</string>
+    <string name="demo_start">켜기</string>
+    <string name="demo_started">시연 모드를 켰어요</string>
+    <string name="demo_title">시연 모드</string>
+    <string name="demo_desc">날씨를 직접 넣고 날짜를 넘겨 계절·날씨별 동작을 확인해요. 끄면 켜기 전 데이터로 돌아가요.</string>
+    <string name="demo_weather_title">날씨 직접 입력 (오늘·내일 모든 시간에 적용)</string>
+    <string name="demo_temp">기온 °C</string>
+    <string name="demo_feels">체감 °C</string>
+    <string name="demo_pop">강수확률 %</string>
+    <string name="demo_wind">풍속 m/s</string>
+    <string name="demo_humidity">습도 %</string>
+    <string name="demo_apply">날씨 적용</string>
+    <string name="demo_applied">시연 날씨를 적용했어요</string>
+    <string name="demo_invalid">숫자를 모두 넣어 주세요</string>
+    <string name="demo_next_day">날짜 하루 넘기기 (지금: %1$s)</string>
+    <string name="demo_moved">%1$s로 넘겼어요</string>
+    <string name="demo_sample">샘플 착용 기록 만들기 (6일 전 ~ 2일 전)</string>
+    <string name="demo_sample_done">착용 기록 %1$d개를 만들었어요. 어제는 비워 둬서 아침 카드가 나와요</string>
+    <string name="demo_sample_none">새로 만든 기록이 없어요 (이미 기록이 있거나 상의·하의가 없어요)</string>
+    <string name="demo_stop">시연 모드 끄기 (데이터 되돌리기)</string>
+    <string name="demo_stop_title">시연 모드를 끌까요?</string>
+    <string name="demo_stop_message">시연 중에 만든 착용 기록·냄새 기록·세탁 상태·날씨 기록·설정 변경이 모두 사라지고, 켜기 전 상태로 돌아가요.</string>
+    <string name="demo_stop_confirm">끄고 되돌리기</string>
+    <string name="demo_stopped">시연 모드를 끄고 데이터를 되돌렸어요</string>
+    <string name="demo_failed">시연 모드 처리 중 문제가 생겼어요: %1$s</string>
+    <string name="demo_banner">시연 모드 · %1$s</string>
+    <string name="home_forecast_colder">예보가 바뀌었어요. 코디를 정할 때보다 체감 %1$d° 내려갔어요.</string>
+    <string name="home_forecast_warmer">예보가 바뀌었어요. 코디를 정할 때보다 체감 %1$d° 올라갔어요.</string>
+    <string name="home_forecast_change_button">코디 다시 보기</string>
 </resources>

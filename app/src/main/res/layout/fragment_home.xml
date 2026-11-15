@@ -170,6 +170,41 @@
                 tools:visibility="visible">
 
                 <!-- 날씨 경고 카드: 배지(Chip) + 안내 문장. 경고가 없으면 숨김 -->
+                <!-- 10단계: 확정한 코디의 예보가 3° 이상 바뀌면 (평소 숨김) -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/forecastChangeCard"
+                    style="?attr/materialCardViewFilledStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="@color/warning_background"
+                    tools:visibility="visible">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="12dp">
+
+                        <TextView
+                            android:id="@+id/forecastChangeText"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:textAppearance="?attr/textAppearanceBodyMedium"
+                            tools:text="예보가 바뀌었어요. 코디를 정할 때보다 체감 4° 내려갔어요." />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/forecastChangeButton"
+                            style="?attr/borderlessButtonStyle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/home_forecast_change_button" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/warningCard"
                     style="?attr/materialCardViewFilledStyle"
@@ -356,8 +391,9 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- 미세먼지 카드 -->
+                <!-- 미세먼지 카드 (시연 모드에서는 숨김) -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/airCard"
                     style="?attr/materialCardViewElevatedStyle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">

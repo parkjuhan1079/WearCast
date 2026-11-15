@@ -25,6 +25,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
         version = 2, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
 
+    /** DB 파일 이름 (시연 모드 스냅샷이 이 파일과 -wal·-shm을 복사한다) */
+    public static final String DB_NAME = "wearcast.db";
+
     private static volatile AppDatabase instance;
 
     /**
@@ -53,12 +56,25 @@ public abstract class AppDatabase extends RoomDatabase {
             synchronized (AppDatabase.class) {
                 if (instance == null) {
                     instance = Room.databaseBuilder(context.getApplicationContext(),
-                                    AppDatabase.class, "wearcast.db")
+                                    AppDatabase.class, DB_NAME)
                             .addMigrations(MIGRATION_1_2)
                             .build();
                 }
             }
         }
         return instance;
+    }
+
+    /**
+     * DB를 닫는다 (시연 모드를 끌 때 스냅샷 파일로 되돌리기 전에).
+     * 다음에 getInstance()를 부르면 되돌린 파일로 새로 연다.
+     */
+    public static void closeInstance() {
+        synchronized (AppDatabase.class) {
+            if (instance != null) {
+                instance.close();
+                instance = null;
+            }
+        }
     }
 }

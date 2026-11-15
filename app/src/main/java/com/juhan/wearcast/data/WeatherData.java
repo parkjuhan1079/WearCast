@@ -28,15 +28,24 @@ public class WeatherData {
     public final AirPollutionResponse air;
     /** 받아 온 시각 (System.currentTimeMillis) */
     public final long fetchedAtMillis;
+    /** 시연 모드에서 직접 입력한 날씨 (미세먼지 카드를 숨긴다) */
+    public final boolean demo;
 
     public WeatherData(double lat, double lon, CurrentWeatherResponse current,
                        ForecastResponse forecast, AirPollutionResponse air, long fetchedAtMillis) {
+        this(lat, lon, current, forecast, air, fetchedAtMillis, false);
+    }
+
+    public WeatherData(double lat, double lon, CurrentWeatherResponse current,
+                       ForecastResponse forecast, AirPollutionResponse air, long fetchedAtMillis,
+                       boolean demo) {
         this.lat = lat;
         this.lon = lon;
         this.current = current;
         this.forecast = forecast;
         this.air = air;
         this.fetchedAtMillis = fetchedAtMillis;
+        this.demo = demo;
     }
 
     /**

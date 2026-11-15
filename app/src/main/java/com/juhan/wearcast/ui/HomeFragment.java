@@ -300,6 +300,8 @@ public class HomeFragment extends Fragment {
         showUpdatedText();
 
         showCurrent(data.current);
+        // 시연 모드는 미세먼지를 입력받지 않으므로 카드를 숨긴다
+        binding.airCard.setVisibility(data.demo ? View.GONE : View.VISIBLE);
         showAir(data.air);
         // 최저·최고와 경고는 getAnalysis()를 관찰해서 따로 보여준다 (showAnalysis).
     }
@@ -350,6 +352,7 @@ public class HomeFragment extends Fragment {
         showTodayRange(analysis);
         showWarnings(analysis.warnings);
         showYesterday(analysis.yesterdayDiff);
+        showForecastChange(analysis.forecastChange);
     }
 
     /** "어제보다 4° 추워요" (파란색) / "어제보다 3° 더워요" (주황색). null이면 숨긴다. */
@@ -449,6 +452,27 @@ public class HomeFragment extends Fragment {
             case BAD: return R.color.air_bad;
             default: return R.color.air_very_bad;
         }
+    }
+
+    /**
+     * 10단계: 확정한 코디의 예보 체감이 3° 이상 바뀌었으면 "예보가 바뀌었어요 → 코디 다시 보기".
+     * 버튼을 누르면 옆 페이지(오늘의 코디)로 넘긴다.
+     */
+    private void showForecastChange(Integer change) {
+        if (change == null) {
+            binding.forecastChangeCard.setVisibility(View.GONE);
+            return;
+        }
+        binding.forecastChangeCard.setVisibility(View.VISIBLE);
+        binding.forecastChangeText.setText(change < 0
+                ? getString(R.string.home_forecast_colder, -change)
+                : getString(R.string.home_forecast_warmer, change));
+        binding.forecastChangeButton.setOnClickListener(v -> {
+            // 홈은 오늘 탭(TodayFragment)의 ViewPager2 안에 있으므로 부모 Fragment가 TodayFragment다
+            if (getParentFragment() instanceof TodayFragment) {
+                ((TodayFragment) getParentFragment()).showOutfitPage();
+            }
+        });
     }
 
     /** 소수 → 반올림 정수 (화면에는 14.6° 대신 15°로 보여준다). */

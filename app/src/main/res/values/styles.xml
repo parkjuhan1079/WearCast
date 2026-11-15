@@ -39,4 +39,12 @@
         <item name="android:textSize">13sp</item>
         <item name="android:maxLines">1</item>
     </style>
+
+    <!-- 10단계: 시연 모드 날씨 입력 칸 (한 줄에 2~3칸씩 나눠 쓴다) -->
+    <style name="DemoField" parent="Widget.Material3.TextInputLayout.OutlinedBox.Dense">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginTop">8dp</item>
+    </style>
 </resources>

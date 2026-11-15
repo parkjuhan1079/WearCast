@@ -2,6 +2,7 @@ package com.juhan.wearcast.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -10,8 +11,12 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+
 import com.juhan.wearcast.R;
 import com.juhan.wearcast.data.AppSettings;
+import com.juhan.wearcast.data.DemoMode;
 import com.juhan.wearcast.databinding.ActivityMainBinding;
 
 /**
@@ -57,6 +62,13 @@ public class MainActivity extends AppCompatActivity {
                 showFragment(new SettingsFragment());
             }
             return true; // true: 선택된 메뉴로 표시를 바꾼다
+        });
+
+        // 10단계: 시연 모드면 맨 위에 "시연 모드 · 11월 16일 (월)" (날짜를 넘기면 자동으로 바뀐다)
+        DateTimeFormatter dateFormat = DateTimeFormatter.ofPattern("M월 d일 (E)", Locale.KOREAN);
+        DemoMode.getInstance(this).getState().observe(this, state -> {
+            binding.demoBanner.setVisibility(state.enabled ? View.VISIBLE : View.GONE);
+            binding.demoBanner.setText(getString(R.string.demo_banner, state.date.format(dateFormat)));
         });
 
         // 처음 실행할 때만 "오늘" 탭을 보여준다.

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 위: Fragment가 들어갈 자리 / 아래: 하단 메뉴 -->
+<!-- 맨 위: 시연 모드 표시(평소 숨김) / 가운데: Fragment가 들어갈 자리 / 아래: 하단 메뉴 -->
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -8,6 +8,23 @@
     android:layout_height="match_parent"
     tools:context=".ui.MainActivity">
 
+    <!-- 10단계: "시연 모드 · 11월 16일 (월)" (시연 모드일 때만 보임) -->
+    <TextView
+        android:id="@+id/demoBanner"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@color/demo_banner_background"
+        android:gravity="center"
+        android:paddingVertical="4dp"
+        android:textAppearance="?attr/textAppearanceLabelLarge"
+        android:textColor="@color/demo_banner_text"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="시연 모드 · 11월 16일 (월)"
+        tools:visibility="visible" />
+
     <FrameLayout
         android:id="@+id/fragmentContainer"
         android:layout_width="0dp"
@@ -15,7 +32,7 @@
         app:layout_constraintBottom_toTopOf="@id/bottomNav"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@id/demoBanner" />
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNav"

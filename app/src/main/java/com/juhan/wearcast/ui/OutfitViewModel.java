@@ -12,6 +12,7 @@ import com.juhan.wearcast.data.AppSettings;
 import com.juhan.wearcast.data.CareRepository;
 import com.juhan.wearcast.data.CatalogLoader;
 import com.juhan.wearcast.data.ClosetRepository;
+import com.juhan.wearcast.data.DailyWeatherRepository;
 import com.juhan.wearcast.data.WearRecordRepository;
 import com.juhan.wearcast.data.WeatherData;
 import com.juhan.wearcast.data.WeatherRepository;
@@ -24,6 +25,7 @@ import com.juhan.wearcast.domain.Garment;
 import com.juhan.wearcast.domain.LaundryCalculator;
 import com.juhan.wearcast.domain.OutfitRecommender;
 import com.juhan.wearcast.domain.WeatherAnalyzer;
+import com.juhan.wearcast.domain.WeatherPoint;
 import com.juhan.wearcast.domain.WeatherWarning;
 import com.juhan.wearcast.domain.WornOutfit;
 import com.juhan.wearcast.util.Clock;
@@ -138,6 +140,7 @@ public class OutfitViewModel extends AndroidViewModel {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final WearRecordRepository wearRepository;
     private final CareRepository careRepository;
+    private final DailyWeatherRepository dailyWeatherRepository;
     private final AppSettings settings;
     private final LiveData<WeatherData> weather = WeatherRepository.getInstance().getWeatherData();
     private final LiveData<List<ClothingItem>> items;
@@ -173,6 +176,7 @@ public class OutfitViewModel extends AndroidViewModel {
         items = new ClosetRepository(application).observeAll();
         wearRepository = new WearRecordRepository(application);
         careRepository = new CareRepository(application);
+        dailyWeatherRepository = new DailyWeatherRepository(application);
         records = wearRepository.observeSince(Clock.today().minusDays(HISTORY_DAYS));
         settings = new AppSettings(application);
         start.setValue(settings.getDefaultStart());
@@ -336,6 +340,18 @@ public class OutfitViewModel extends AndroidViewModel {
         }
         custom = null;
         wearRepository.saveOutfit(record, list, null);
+
+        // 10단계: 확정할 때의 예보를 저장해 둔다 → 나중에 3° 이상 바뀌면 홈에 "예보가 바뀌었어요"
+        // DailyWeather를 읽고 쓰므로 백그라운드(executor)에서 한다.
+        WeatherData data = weather.getValue();
+        if (data != null) {
+            List<WeatherPoint> hourly = data.hourlyPoints();
+            LocalDate date = d.date;
+            double actMin = d.summary.minFeels;
+            double actMax = d.summary.maxFeels;
+            executor.execute(() -> dailyWeatherRepository.saveConfirmForecast(date, from, to,
+                    hourly, actMin, actMax));
+        }
     }
 
     private static void addItem(List<WearRecordItem> list, Garment g, String role) {

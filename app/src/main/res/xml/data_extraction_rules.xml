@@ -1,19 +1,34 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    자동 백업 규칙 (Android 12 이상, manifest의 android:dataExtractionRules).
+    Android 11 이하는 backup_rules.xml을 쓴다. 두 파일의 내용을 같게 맞춘다.
+
+    cloud-backup: 구글 계정 백업 (앱 재설치·새 기기에서 복원)
+    device-transfer: 기기를 바꿀 때 직접 옮기기
+    포함: Room DB(wearcast.db, -wal, -shm), 설정(wearcast_prefs.xml)
+    제외: 시연 모드 스냅샷(files/demo_snapshot/), 시연 모드 설정(wearcast_demo.xml)
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <include domain="database" path="wearcast.db" />
+        <include domain="database" path="wearcast.db-wal" />
+        <include domain="database" path="wearcast.db-shm" />
+
+        <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="wearcast_demo.xml" />
+
+        <include domain="file" path="." />
+        <exclude domain="file" path="demo_snapshot/" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <include domain="database" path="wearcast.db" />
+        <include domain="database" path="wearcast.db-wal" />
+        <include domain="database" path="wearcast.db-shm" />
+
+        <include domain="sharedpref" path="." />
+        <exclude domain="sharedpref" path="wearcast_demo.xml" />
+
+        <include domain="file" path="." />
+        <exclude domain="file" path="demo_snapshot/" />
     </device-transfer>
-    -->
 </data-extraction-rules>
