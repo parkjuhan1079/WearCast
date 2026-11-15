@@ -18,8 +18,8 @@
     <!-- 색 동그라미 (색은 코드에서 칠한다). 누르면 색 고르기 -->
     <View
         android:id="@+id/colorSwatch"
-        android:layout_width="28dp"
-        android:layout_height="28dp"
+        android:layout_width="@dimen/swatch_size"
+        android:layout_height="@dimen/swatch_size"
         android:layout_marginEnd="12dp"
         android:contentDescription="@string/onboarding_pick_color" />
 
@@ -56,20 +56,14 @@
         android:layout_marginEnd="4dp"
         android:minWidth="0dp"
         android:paddingHorizontal="10dp"
-        android:textSize="12sp"
+        android:textAppearance="?attr/textAppearanceLabelMedium"
         tools:text="면" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/minusButton"
-        style="?attr/materialIconButtonStyle"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        style="@style/CountButton"
         android:contentDescription="@string/onboarding_minus"
-        android:insetLeft="0dp"
-        android:insetRight="0dp"
-        android:padding="0dp"
-        android:text="@string/onboarding_minus_symbol"
-        android:textSize="18sp" />
+        android:text="@string/onboarding_minus_symbol" />
 
     <TextView
         android:id="@+id/countText"
@@ -81,13 +75,7 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/plusButton"
-        style="?attr/materialIconButtonStyle"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        style="@style/CountButton"
         android:contentDescription="@string/onboarding_plus"
-        android:insetLeft="0dp"
-        android:insetRight="0dp"
-        android:padding="0dp"
-        android:text="@string/onboarding_plus_symbol"
-        android:textSize="18sp" />
+        android:text="@string/onboarding_plus_symbol" />
 </LinearLayout>

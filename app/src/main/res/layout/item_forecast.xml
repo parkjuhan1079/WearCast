@@ -3,18 +3,15 @@
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/card"
-    style="?attr/materialCardViewOutlinedStyle"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp">
+    style="@style/ForecastCard">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="12dp">
+        android:paddingHorizontal="@dimen/card_padding"
+        android:paddingVertical="@dimen/list_item_padding">
 
         <!-- 시각: "오늘" / "15시" -->
         <LinearLayout
@@ -42,7 +39,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="8dp"
-            android:textSize="32sp"
+            android:textAppearance="?attr/textAppearanceHeadlineLarge"
             tools:text="🌦️" />
 
         <!-- 기온 + 체감 -->

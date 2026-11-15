@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 11단계: 여러 화면에서 반복되는 여백 값. 여기 한 곳만 고치면 모든 화면이 같이 바뀐다. -->
+<resources>
+    <!-- 화면 가장자리 여백 (왼쪽·오른쪽·위) -->
+    <dimen name="screen_padding">16dp</dimen>
+    <!-- 화면 제목 아래, 카드와 카드 사이 간격 -->
+    <dimen name="card_gap">12dp</dimen>
+    <!-- 카드 안쪽 여백 -->
+    <dimen name="card_padding">16dp</dimen>
+
+    <!-- 목록(RecyclerView) 한 줄 카드: 안쪽 여백, 줄 사이 간격 -->
+    <dimen name="list_item_padding">12dp</dimen>
+    <dimen name="list_gap">8dp</dimen>
+
+    <!-- 목록 줄의 옷 색 동그라미 크기 (옷장·세탁 바구니·첫 실행 세팅) -->
+    <dimen name="swatch_size">32dp</dimen>
+
+    <!-- "옷이 없어요" 같은 빈 화면 안내 글자 주변 여백 -->
+    <dimen name="empty_padding">32dp</dimen>
+
+    <!-- 옷 등록 화면 이름표 폭 (아래 안내 글자도 이만큼 들여 써서 값 버튼과 줄을 맞춘다) -->
+    <dimen name="form_label_width">88dp</dimen>
+</resources>

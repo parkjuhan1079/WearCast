@@ -426,6 +426,7 @@ public class HomeFragment extends Fragment {
             chip.setClickable(false);   // 눌러도 아무 일 없는 표시용 배지
             chip.setCheckable(false);
             chip.setChipIconResource(R.drawable.ic_warning);
+            chip.setChipIconTintResource(R.color.warmer_text); // 경고 아이콘은 어느 화면이든 주황 (다크 모드는 밝은 주황)
             binding.warningChips.addView(chip);
 
             if (messages.length() > 0) messages.append('\n');

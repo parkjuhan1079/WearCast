@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    11단계: 테마 아이콘(Android 13+ "테마 아이콘" 켜기)용 단색 그림.
+    휴대폰이 배경화면 색으로 칠하므로 색은 의미 없고 모양(불투명한 부분)만 쓴다.
+    색 아이콘과 달리 해를 고리 모양으로 그려서 구름과 겹쳐도 해가 구분되게 했다.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 해 (고리) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.5"
+        android:pathData="M72,29.5a5.5,5.5 0,1 1,0 11a5.5,5.5 0,1 1,0 -11z" />
+    <!-- 구름 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M65,46h15a4,4 0,0 0,0 -8a6,6 0,0 0,-11 -2a5.5,5.5 0,0 0,-4 10z" />
+    <!-- 옷걸이 -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M54,49V44A4,4 0,1 0,50 40M54,49L29,66H79Z" />
+</vector>

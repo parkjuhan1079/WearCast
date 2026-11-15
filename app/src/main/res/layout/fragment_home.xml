@@ -16,7 +16,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="@dimen/screen_padding">
 
             <!-- 동네 이름 + 업데이트 시각 -->
             <TextView
@@ -30,25 +30,19 @@
                 android:id="@+id/updatedText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
+                android:layout_marginBottom="@dimen/card_gap"
                 android:textAppearance="?attr/textAppearanceBodySmall"
                 tools:text="14:05 업데이트" />
 
             <!-- ───── 9단계: 다음 날 아침 카드 "어제 뭐 입었어?" / "어제 비 맞았어?" (없으면 숨김) ───── -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/yesterdayCard"
-                style="?attr/materialCardViewFilledStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
+                style="@style/NoticeCard"
                 android:visibility="gone"
                 tools:visibility="visible">
 
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
+                    style="@style/CardContent">
 
                     <TextView
                         android:id="@+id/yesterdayCardTitle"
@@ -105,18 +99,12 @@
             <!-- ───── 9단계: "냄새 빠졌어?" 확인 카드 (환기 중인 옷마다 한 줄, 없으면 숨김) ───── -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/smellCard"
-                style="?attr/materialCardViewFilledStyle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
+                style="@style/NoticeCard"
                 android:visibility="gone"
                 tools:visibility="visible">
 
                 <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
+                    style="@style/CardContent">
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -173,12 +161,8 @@
                 <!-- 10단계: 확정한 코디의 예보가 3° 이상 바뀌면 (평소 숨김) -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/forecastChangeCard"
-                    style="?attr/materialCardViewFilledStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
+                    style="@style/NoticeCard.Warning"
                     android:visibility="gone"
-                    app:cardBackgroundColor="@color/warning_background"
                     tools:visibility="visible">
 
                     <LinearLayout
@@ -186,7 +170,7 @@
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:padding="12dp">
+                        android:padding="@dimen/card_padding">
 
                         <TextView
                             android:id="@+id/forecastChangeText"
@@ -207,19 +191,12 @@
 
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/warningCard"
-                    style="?attr/materialCardViewFilledStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
+                    style="@style/NoticeCard.Warning"
                     android:visibility="gone"
-                    app:cardBackgroundColor="@color/warning_background"
                     tools:visibility="visible">
 
                     <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="12dp">
+                        style="@style/CardContent">
 
                         <com.google.android.material.chip.ChipGroup
                             android:id="@+id/warningChips"
@@ -241,18 +218,12 @@
                 <!-- clickable/focusable: 카드를 버튼처럼 누를 수 있게 하고 눌림 효과를 보여준다 -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/currentCard"
-                    style="?attr/materialCardViewElevatedStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
+                    style="@style/Card"
                     android:clickable="true"
                     android:focusable="true">
 
                     <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
+                        style="@style/CardContent">
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -265,7 +236,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginEnd="16dp"
-                                android:textSize="56sp"
+                                android:textAppearance="?attr/textAppearanceDisplayLarge"
                                 tools:text="☀️" />
 
                             <LinearLayout
@@ -356,16 +327,10 @@
 
                 <!-- 오늘 최저·최고 카드 -->
                 <com.google.android.material.card.MaterialCardView
-                    style="?attr/materialCardViewElevatedStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp">
+                    style="@style/Card">
 
                     <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
+                        style="@style/CardContent">
 
                         <TextView
                             android:layout_width="wrap_content"
@@ -394,15 +359,10 @@
                 <!-- 미세먼지 카드 (시연 모드에서는 숨김) -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/airCard"
-                    style="?attr/materialCardViewElevatedStyle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
+                    style="@style/Card">
 
                     <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
+                        style="@style/CardContent">
 
                         <TextView
                             android:layout_width="wrap_content"

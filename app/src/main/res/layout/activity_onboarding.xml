@@ -6,8 +6,8 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:paddingHorizontal="16dp"
-    android:paddingTop="16dp">
+    android:paddingHorizontal="@dimen/screen_padding"
+    android:paddingTop="@dimen/screen_padding">
 
     <TextView
         android:id="@+id/stepText"
@@ -87,11 +87,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/startButton"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="0dp"
-                android:layout_height="64dp"
-                android:layout_weight="1"
-                android:textSize="22sp"
+                style="@style/TimeButton.Large"
                 tools:text="09:00" />
 
             <TextView
@@ -103,11 +99,7 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/endButton"
-                style="?attr/materialButtonOutlinedStyle"
-                android:layout_width="0dp"
-                android:layout_height="64dp"
-                android:layout_weight="1"
-                android:textSize="22sp"
+                style="@style/TimeButton.Large"
                 tools:text="18:00" />
         </LinearLayout>
 

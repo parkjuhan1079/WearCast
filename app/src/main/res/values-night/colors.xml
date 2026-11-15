@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 어두운 테마에서 쓰는 색. 밝은 배경색을 그대로 쓰면 흰 글자가 안 보여서 어둡게 바꾼다. -->
 <resources>
+    <!-- 11단계: 미세먼지 등급 글자색. 어두운 배경에서는 진한 파랑·빨강이 잘 안 보여서 밝은 색으로 -->
+    <color name="air_good">#FF64B5F6</color>
+    <color name="air_normal">#FF81C784</color>
+    <color name="air_bad">#FFFFB74D</color>
+    <color name="air_very_bad">#FFEF9A9A</color>
     <color name="warning_background">#FF4E342E</color>
     <color name="rain_highlight">#FF0D3A5C</color>
     <color name="rain_text">#FF90CAF9</color>

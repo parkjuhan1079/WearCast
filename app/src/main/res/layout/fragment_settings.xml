@@ -10,28 +10,22 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="@dimen/screen_padding">
 
         <TextView
             android:id="@+id/titleText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="@dimen/card_gap"
             android:text="@string/title_settings"
             android:textAppearance="?attr/textAppearanceHeadlineSmall" />
 
         <!-- ───── 기본 활동 시간 ───── -->
         <com.google.android.material.card.MaterialCardView
-            style="?attr/materialCardViewElevatedStyle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp">
+            style="@style/Card">
 
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
+                style="@style/CardContent">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -55,11 +49,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/startButton"
-                        style="?attr/materialButtonOutlinedStyle"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:textSize="16sp"
+                        style="@style/TimeButton"
                         tools:text="09:00" />
 
                     <TextView
@@ -71,11 +61,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/endButton"
-                        style="?attr/materialButtonOutlinedStyle"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:textSize="16sp"
+                        style="@style/TimeButton"
                         tools:text="18:00" />
                 </LinearLayout>
             </LinearLayout>
@@ -84,18 +70,12 @@
         <!-- ───── 시연 모드 (켜져 있을 때만 보임) ───── -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/demoCard"
-            style="?attr/materialCardViewElevatedStyle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
+            style="@style/Card"
             android:visibility="gone"
             tools:visibility="visible">
 
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
+                style="@style/CardContent">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -213,10 +193,8 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/demoStopButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    style="@style/DangerButton"
                     android:layout_marginTop="12dp"
-                    android:backgroundTint="@color/gauge_full"
                     android:text="@string/demo_stop" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

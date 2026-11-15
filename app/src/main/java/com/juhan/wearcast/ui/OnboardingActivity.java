@@ -58,7 +58,7 @@ public class OnboardingActivity extends AppCompatActivity implements OnboardingC
         // 상태 표시줄·내비게이션 바에 내용이 가려지지 않게 여백을 준다.
         ViewCompat.setOnApplyWindowInsetsListener(binding.main, (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            int side = Math.round(16 * getResources().getDisplayMetrics().density);
+            int side = getResources().getDimensionPixelSize(R.dimen.screen_padding); // 다른 화면과 같은 가장자리 여백
             v.setPadding(bars.left + side, bars.top + side, bars.right + side, bars.bottom);
             return insets;
         });

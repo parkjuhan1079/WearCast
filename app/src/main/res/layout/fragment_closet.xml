@@ -15,8 +15,8 @@
             android:id="@+id/titleText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:paddingHorizontal="16dp"
-            android:paddingTop="16dp"
+            android:paddingHorizontal="@dimen/screen_padding"
+            android:paddingTop="@dimen/screen_padding"
             android:text="@string/title_closet"
             android:textAppearance="?attr/textAppearanceHeadlineSmall" />
 
@@ -39,8 +39,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
-                android:paddingHorizontal="16dp"
-                android:paddingTop="8dp"
+                android:paddingHorizontal="@dimen/screen_padding"
+                android:paddingTop="@dimen/list_gap"
                 android:paddingBottom="88dp"
                 tools:listitem="@layout/item_closet_group" />
 
@@ -50,7 +50,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:gravity="center"
-                android:padding="32dp"
+                android:padding="@dimen/empty_padding"
                 android:text="@string/closet_empty"
                 android:textAppearance="?attr/textAppearanceBodyLarge"
                 android:visibility="gone" />
@@ -62,7 +62,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
-        android:layout_margin="16dp"
+        android:layout_margin="@dimen/screen_padding"
         android:contentDescription="@string/closet_add"
         android:src="@drawable/ic_add" />
 </FrameLayout>

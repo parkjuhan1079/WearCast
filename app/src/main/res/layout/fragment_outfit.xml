@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="@dimen/screen_padding">
 
         <!-- 제목: "오늘의 코디" 또는 "내일 코디 · 11월 10일 (화)" -->
         <TextView
@@ -32,20 +32,14 @@
 
         <Space
             android:layout_width="match_parent"
-            android:layout_height="12dp" />
+            android:layout_height="@dimen/card_gap" />
 
         <!-- ───── 입력: 활동 시간 + 상황 체크 ───── -->
         <com.google.android.material.card.MaterialCardView
-            style="?attr/materialCardViewElevatedStyle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp">
+            style="@style/Card">
 
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
+                style="@style/CardContent">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -62,13 +56,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/startButton"
-                        style="?attr/materialButtonOutlinedStyle"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:maxLines="1"
-                        android:paddingHorizontal="8dp"
-                        android:textSize="16sp"
+                        style="@style/TimeButton"
                         tools:text="09:00" />
 
                     <TextView
@@ -80,13 +68,7 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/endButton"
-                        style="?attr/materialButtonOutlinedStyle"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:maxLines="1"
-                        android:paddingHorizontal="8dp"
-                        android:textSize="16sp"
+                        style="@style/TimeButton"
                         tools:text="다음 날 02:00" />
                 </LinearLayout>
 
@@ -114,12 +96,8 @@
         <!-- ───── 활동 시간 날씨 경고 (없으면 숨김) ───── -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/warningCard"
-            style="?attr/materialCardViewFilledStyle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
+            style="@style/NoticeCard.Warning"
             android:visibility="gone"
-            app:cardBackgroundColor="@color/warning_background"
             tools:visibility="visible">
 
             <TextView
@@ -127,22 +105,17 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:lineSpacingExtra="2dp"
-                android:padding="12dp"
+                android:padding="@dimen/card_padding"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 tools:text="• 활동 중 기온 차가 9°예요. 겹쳐 입고 단계별로 벗으세요." />
         </com.google.android.material.card.MaterialCardView>
 
         <!-- ───── 추천 결과 카드 ───── -->
         <com.google.android.material.card.MaterialCardView
-            style="?attr/materialCardViewElevatedStyle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            style="@style/Card">
 
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
+                style="@style/CardContent">
 
                 <TextView
                     android:id="@+id/resultTitle"
@@ -310,10 +283,7 @@
         <!-- ───── 9단계: 오늘 입은 옷에 냄새·비·땀·얼룩 기록 (오늘 착용 기록이 있을 때만) ───── -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/careCard"
-            style="?attr/materialCardViewElevatedStyle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            style="@style/Card"
             android:visibility="gone"
             tools:visibility="visible">
 

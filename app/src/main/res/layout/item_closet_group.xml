@@ -3,10 +3,7 @@
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/card"
-    style="?attr/materialCardViewElevatedStyle"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
+    style="@style/ListCard"
     android:clickable="true"
     android:focusable="true">
 
@@ -15,12 +12,12 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="12dp">
+        android:padding="@dimen/list_item_padding">
 
         <View
             android:id="@+id/colorSwatch"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
+            android:layout_width="@dimen/swatch_size"
+            android:layout_height="@dimen/swatch_size"
             android:layout_marginEnd="12dp" />
 
         <LinearLayout
